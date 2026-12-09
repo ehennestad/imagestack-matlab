@@ -30,6 +30,9 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
             [array, data] = testCase.createCachedArray();
             cleanup = onCleanup(@() delete(array));
 
+            % Frame 2 is cached before it is requested twice.
+            array(:, :, 2);
+
             testCase.verifyEqual(array(:, :, [2, 2]), data(:, :, [2, 2]))
             testCase.verifyEqual(array(:, :, [2, 5, 2]), data(:, :, [2, 5, 2]))
         end
@@ -105,6 +108,31 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
                 'LeadingDimension', 3);
 
             testCase.verifyEqual(cache.CacheLength, numFrames)
+        end
+
+        function testFrameDimensionOfLengthOne(testCase)
+            % MATLAB drops trailing dimensions of length 1, so the cache
+            % array has fewer dimensions than the frame dimension number.
+            data = reshape(uint16(1:(4*5)), [4, 5]);
+            filePath = fullfile(testCase.Folder, 'singleTimepoint.raw');
+            array = imagestack.virtual.Binary(filePath, [4, 5, 1, 1], "uint16", ...
+                "DataDimensionArrangement", 'YXCT', "UseDynamicCache", true);
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, :, :) = data;
+
+            testCase.verifyEqual(array(:, :, :, 1), data, "Read with an empty cache.")
+            testCase.verifyEqual(array(:, :, :, 1), data, "Read from the cache.")
+        end
+
+        function testLeadingDimensionBeyondDataSize(testCase)
+            image = reshape(uint16(1:(4*5)), [4, 5]);
+            cache = imagestack.utility.FrameCache([4, 5], "uint16", 1000, ...
+                "LeadingDimension", 4);
+
+            cache.submitData(image, 1)
+
+            testCase.verifyEqual(cache.CacheLength, 1)
+            testCase.verifyEqual(cache.fetchData(1), image)
         end
     end
 
