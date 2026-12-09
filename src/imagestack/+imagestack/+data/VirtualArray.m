@@ -129,8 +129,9 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         end
 
         function writeMetadata(obj)
-            % MetaData is empty when the constructor failed before creating
-            % it, and the destructor still runs for that object.
+            % MetaData is empty when the constructor returned or failed
+            % before creating it, and the destructor still runs for that
+            % object.
             if strcmp(obj.FILE_PERMISSION, 'write') && ~obj.IsTransient ...
                     && ~isempty(obj.MetaData)
                 obj.MetaData.writeToFile()
@@ -245,8 +246,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
                 value = optionArgs.(fieldName);
 
                 % An arrangement that was not passed is empty. Assigning it
-                % would fail validation against the other arrangement, and
-                % would discard the one saved with the file.
+                % would fail validation against the other arrangement.
                 isOmittedArrangement = any(strcmp(fieldName, arrangementNames)) ...
                     && isempty(value);
                 if isprop(obj, fieldName) && ~isOmittedArrangement
