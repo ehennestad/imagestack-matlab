@@ -45,7 +45,8 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
                 fileReference = filePath;
             end
 
-            if ~isfile(fileReference) && ~isempty(creationArgs.DataSize)
+            isNewFile = ~isfile(fileReference) && ~isempty(creationArgs.DataSize);
+            if isNewFile
                 obj.createFile(fileReference, creationArgs.DataSize, ...
                     creationArgs.DataType)
             end
@@ -59,7 +60,11 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             assert(~isempty(obj.DataType), ...
                 'DataType should be set in getFileInfo or provided on creation.')
 
-            obj.restoreDataDimensionArrangement()
+            % A metadata file found next to a new data file describes a
+            % data file that no longer exists.
+            if ~isNewFile
+                obj.restoreDataDimensionArrangement()
+            end
             obj.setDefaultDataDimensionArrangement()
             obj.setDefaultStackDimensionArrangement()
             obj.createMemoryMap()
