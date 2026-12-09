@@ -262,11 +262,9 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         %   takes precedence. Without either, the arrangement in MetaData
         %   is used, before setDefaultDataDimensionArrangement guesses one
         %   from the data size.
-            if isempty(obj.DataDimensionArrangement) && ~isempty(obj.MetaData)
-                savedArrangement = char(obj.MetaData.DimensionArrangement);
-                if ~isempty(savedArrangement)
-                    obj.DataDimensionArrangement = savedArrangement;
-                end
+            savedArrangement = obj.MetaData.DimensionArrangement;
+            if isempty(obj.DataDimensionArrangement) && ~isempty(savedArrangement)
+                obj.DataDimensionArrangement = savedArrangement;
             end
         end
 
