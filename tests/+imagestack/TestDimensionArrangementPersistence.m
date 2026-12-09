@@ -66,6 +66,26 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
             testCase.verifyEqual(testCase.readSavedArrangement(), 'YXZT')
         end
 
+        function testImageStackReopenRestoresSavedArrangement(testCase)
+            array = testCase.createArray();
+            delete(array)
+
+            stack = imagestack.ImageStack(testCase.FilePath);
+            cleanup = onCleanup(@() delete(stack.Data));
+
+            testCase.verifyEqual(stack.DataDimensionOrder, 'YXTZ')
+        end
+
+        function testOpenRestoresSavedArrangement(testCase)
+            array = testCase.createArray();
+            delete(array)
+
+            reopened = imagestack.open(testCase.FilePath);
+            cleanup = onCleanup(@() delete(reopened));
+
+            testCase.verifyEqual(reopened.DataDimensionArrangement, 'YXTZ')
+        end
+
         function testNewFileIgnoresOrphanedMetadataFile(testCase)
             array = testCase.createArray();
             delete(array)
@@ -82,7 +102,11 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
         function testFailedConstructionIsWarningFree(testCase)
             % The destructor runs for an object whose constructor failed.
             % An error in it surfaces as a warning.
-            testCase.verifyWarningFree(@() testCase.constructWithInvalidOption())
+            hasConstructionFailed = testCase.verifyWarningFree( ...
+                @() testCase.constructWithInvalidOption());
+
+            testCase.verifyTrue(hasConstructionFailed, ...
+                "Construction with an invalid stack arrangement must raise an error.")
         end
     end
 
@@ -98,14 +122,17 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
             arrangement = metadata.DimensionArrangement;
         end
 
-        function constructWithInvalidOption(testCase)
+        function hasConstructionFailed = constructWithInvalidOption(testCase)
+            hasConstructionFailed = false;
             try
                 imagestack.virtual.Binary(testCase.FilePath, testCase.DataSize, ...
                     'uint16', 'DataDimensionArrangement', 'YXTZ', ...
                     'StackDimensionArrangement', 'YX');
             catch
-                % The constructor is expected to fail. Only the destructor
-                % of the partially built object is under test.
+                % The error is expected. The caller checks that it was
+                % raised and that the destructor of the partially built
+                % object ran without a warning.
+                hasConstructionFailed = true;
             end
         end
     end
