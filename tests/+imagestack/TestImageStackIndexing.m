@@ -47,5 +47,19 @@ classdef TestImageStackIndexing < matlab.unittest.TestCase
 
             testCase.verifyEmpty(classFiles(isfile(classFiles)))
         end
+
+        function testPathHoldsOnlyActiveIndexingVariant(testCase)
+            % which(..., "-all") lists only the first ImageStackData on the
+            % path, so look for the class file in every path folder.
+            pathFolders = string(strsplit(path, pathsep));
+            classFiles = fullfile(pathFolders, ...
+                "+imagestack", "+data", "+abstract", "ImageStackData.m");
+            classFiles = classFiles(isfile(classFiles));
+            variantFolder = fullfile("resources", "indexing", ...
+                imagestack.internal.indexingVariant());
+
+            testCase.verifyNumElements(classFiles, 1)
+            testCase.verifySubstring(classFiles, filesep + variantFolder + filesep)
+        end
     end
 end
