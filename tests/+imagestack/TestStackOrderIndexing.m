@@ -8,6 +8,11 @@ classdef TestStackOrderIndexing < matlab.unittest.TestCase
             testCase.verifyEqual(array(:, :, end), stackOrderData(:, :, end))
             testCase.verifyEqual(array(end, :, :), stackOrderData(end, :, :))
             testCase.verifyEqual(array(:, end-1, 2:end), stackOrderData(:, end-1, 2:end))
+
+            % The last timepoint of the stack is row 6 of the T-Y-X data.
+            patch = uint16([101, 102, 103; 104, 105, 106]);
+            array(:, :, end) = patch;
+            testCase.verifyEqual(squeeze(array.DataArray(6, :, :)), patch)
         end
 
         function testEndKeywordOnPropertyValue(testCase)
