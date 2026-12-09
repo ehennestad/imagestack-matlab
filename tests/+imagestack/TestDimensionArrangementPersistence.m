@@ -66,6 +66,19 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
             testCase.verifyEqual(testCase.readSavedArrangement(), 'YXZT')
         end
 
+        function testNewFileIgnoresOrphanedMetadataFile(testCase)
+            array = testCase.createArray();
+            delete(array)
+            delete(testCase.FilePath)
+
+            newDataSize = [5, 4, 6];
+            array = imagestack.virtual.Binary(testCase.FilePath, newDataSize, "uint16");
+            cleanup = onCleanup(@() delete(array));
+
+            testCase.verifyEqual(array.DataDimensionArrangement, 'YXT')
+            testCase.verifyEqual(size(array), newDataSize)
+        end
+
         function testFailedConstructionIsWarningFree(testCase)
             % The destructor runs for an object whose constructor failed.
             % An error in it surfaces as a warning.
