@@ -24,6 +24,12 @@ classdef TestStackOrderIndexing < matlab.unittest.TestCase
             [numRows, numBeyond] = size(array, [1, 5]);
             testCase.verifyEqual([numRows, numBeyond], [2, 1])
         end
+
+        function testSizeOfNoDimensionsIsEmpty(testCase)
+            array = createPermutedArray();
+
+            testCase.verifyEmpty(size(array, []))
+        end
     end
 end
 
