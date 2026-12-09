@@ -79,7 +79,7 @@ classdef ImageStackDataCore < handle
             stackSize = obj.StackSize;
 
             % Dimensions beyond the stack dimensions have length 1.
-            if nargin == 2 && max(dim) > numel(stackSize)
+            if nargin == 2
                 stackSize(end+1:max(dim)) = 1;
             end
             
