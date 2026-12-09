@@ -107,10 +107,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             end
 
             dim = obj.getFrameIndexingDimension();
-            frameInd = subs{dim};
-            if ischar(frameInd) && strcmp(frameInd, ':')
-                frameInd = 1:obj.getDimLength(obj.DataDimensionArrangement(dim));
-            end
+            frameInd = obj.resolveFrameIndices(subs{dim});
 
             data = obj.readFrames(frameInd);
             subs{dim} = ':';
