@@ -46,6 +46,33 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
             testCase.verifyEqual(array(:, :, 2), data(:, :, 2))
         end
 
+        function testLogicalFrameSubscriptReadsSelectedFrames(testCase)
+            [array, data] = testCase.createCachedArray();
+            cleanup = onCleanup(@() delete(array));
+            mask = logical([1, 0, 1, 0, 0, 0]);
+
+            testCase.verifyEqual(array(:, :, mask), data(:, :, mask), ...
+                "Read with an empty cache.")
+
+            array(:, :, :);
+            testCase.verifyEqual(array(:, :, mask), data(:, :, mask), ...
+                "Read with a full cache.")
+        end
+
+        function testWriteWithLogicalFrameSubscriptInvalidatesCache(testCase)
+            [array, data] = testCase.createCachedArray();
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, :);
+            mask = logical([1, 0, 1, 0, 0, 0]);
+            newImages = 9000 + reshape(uint16(1:(4*5*2)), [4, 5, 2]);
+
+            array(:, :, mask) = newImages;
+
+            expectedData = data;
+            expectedData(:, :, mask) = newImages;
+            testCase.verifyEqual(array(:, :, :), expectedData)
+        end
+
         function testCacheSmallerThanRequest(testCase)
             [array, data] = testCase.createCachedArray('DynamicCacheSize', 2);
             cleanup = onCleanup(@() delete(array));

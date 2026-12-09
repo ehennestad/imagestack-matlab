@@ -120,7 +120,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         function writeData(obj, subs, data)
             obj.validateFrameSize(data)
             dim = obj.getFrameIndexingDimension();
-            frameInd = subs{dim};
+            frameInd = obj.resolveFrameIndices(subs{dim});
             obj.writeFrames(data, frameInd);
 
             if obj.HasCachedData
@@ -226,6 +226,22 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             subs = repmat({':'}, 1, numDims);
             subs{obj.getFrameIndexingDimension()} = frameInd;
         end
+
+        function frameIndices = resolveFrameIndices(obj, frameSubscript)
+        %resolveFrameIndices Indices that a subscript selects along the frame dimension.
+        %
+        %   frameIndices = resolveFrameIndices(obj, frameSubscript) returns
+        %   a row vector of indices. frameSubscript is ':', a logical mask
+        %   or a numeric vector.
+            if ischar(frameSubscript) && strcmp(frameSubscript, ':')
+                frameDim = obj.getFrameIndexingDimension();
+                frameIndices = 1:obj.getDimLength(obj.DataDimensionArrangement(frameDim));
+            elseif islogical(frameSubscript)
+                frameIndices = reshape(find(frameSubscript), 1, []);
+            else
+                frameIndices = reshape(frameSubscript, 1, []);
+            end
+        end
     end
 
     methods (Access = private)
@@ -297,11 +313,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
 
         function data = getDataUsingCache(obj, subs)
             frameDim = obj.getFrameIndexingDimension();
-            frameIndices = subs{frameDim};
-            if ischar(frameIndices) && strcmp(frameIndices, ':')
-                frameIndices = 1:obj.getDimLength(obj.DataDimensionArrangement(frameDim));
-            end
-            frameIndices = reshape(frameIndices, 1, []);
+            frameIndices = obj.resolveFrameIndices(subs{frameDim});
 
             % Fetch each frame once. The cache returns its hits in slot
             % order, so the requested order and any repeated indices are
