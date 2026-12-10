@@ -334,7 +334,29 @@ classdef ImageStack < handle
         end
 
         function frameIndices = getMovingWindowFrameIndices(obj, frameNum, windowLength, dim)
-            if nargin < 4 || isempty(dim)
+        %getMovingWindowFrameIndices Indices of a moving window around frameNum.
+        %
+        %   frameIndices = getMovingWindowFrameIndices(obj, frameNum, windowLength)
+        %   returns windowLength consecutive timepoint indices that include
+        %   frameNum. windowLength is a positive integer. A stack with
+        %   fewer than windowLength timepoints returns all its indices.
+        %
+        %   An odd window is centered on frameNum. An even window cannot be
+        %   centered, so it takes the extra index before frameNum, as
+        %   movmean, movsum and movmedian do: windowLength 4 at frameNum 10
+        %   gives 8:11. Near either end of the stack the window is shifted
+        %   inward, not shortened: windowLength 5 at frameNum 1 gives 1:5.
+        %
+        %   frameIndices = getMovingWindowFrameIndices(obj, frameNum, windowLength, dim)
+        %   takes the window along dim, which is 'C', 'Z' or 'T'.
+            arguments
+                obj
+                frameNum
+                windowLength (1,1) double {mustBeInteger, mustBePositive}
+                dim = []
+            end
+
+            if isempty(dim)
                 dim = 'T';
             end
 
@@ -342,14 +364,11 @@ classdef ImageStack < handle
             obj.validateChunkDimension(dim)
             numFrames = obj.getDimensionLength(dim);
 
-            if frameNum <= ceil(windowLength/2)
-                frameIndices = 1:min(numFrames, windowLength);
-            elseif (numFrames - frameNum) < ceil(windowLength/2)
-                frameIndices = max(numFrames-windowLength+1, 1):numFrames;
-            else
-                halfWidth = floor(windowLength/2);
-                frameIndices = frameNum + (-halfWidth:halfWidth);
-            end
+            numIndices = min(windowLength, numFrames);
+            numBefore = floor(numIndices/2);
+            firstIndex = frameNum - numBefore;
+            firstIndex = min(max(firstIndex, 1), numFrames-numIndices+1);
+            frameIndices = firstIndex:(firstIndex+numIndices-1);
         end
 
         function dimNumber = getDimensionNumber(obj, dimName)
