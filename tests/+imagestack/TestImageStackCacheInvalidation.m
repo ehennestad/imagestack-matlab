@@ -13,13 +13,17 @@ classdef TestImageStackCacheInvalidation < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getDataIntensityLimits(), [200, 200])
         end
 
-        function testIndexedWriteThroughDataClearsProjection(testCase)
+        function testIndexedWriteThroughDataClearsDerivedCaches(testCase)
             stack = createStack(1);
             stack.getFullProjection('max');
+            stack.getDataIntensityLimits();
+            stack.addToStaticCache(stack.getFrameSet(1:2), 1:2)
 
             stack.Data(:, :, 1) = 200 * ones(4, 4, 'uint8');
 
             testCase.verifyEqual(stack.getFullProjection('max'), 200 * ones(4, 4, 'uint8'))
+            testCase.verifyEqual(stack.getDataIntensityLimits(), [1, 200])
+            testCase.verifyFalse(stack.HasStaticCache)
         end
 
         function testReplacingDataClearsStaticCache(testCase)
@@ -37,6 +41,15 @@ classdef TestImageStackCacheInvalidation < matlab.unittest.TestCase
             stack.addToStaticCache(stack.getFrameSet(1:2), 1:2)
 
             stack.writeFrameSet(200 * ones(4, 4, 'uint8'), 1)
+
+            testCase.verifyFalse(stack.HasStaticCache)
+        end
+
+        function testInsertImageClearsStaticCache(testCase)
+            stack = createStack(1);
+            stack.addToStaticCache(stack.getFrameSet(1:2), 1:2)
+
+            stack.insertImage(200 * ones(4, 4, "uint8"), 1)
 
             testCase.verifyFalse(stack.HasStaticCache)
         end
