@@ -143,6 +143,15 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getMovingWindowFrameIndices(2, 5), 1:3)
         end
 
+        function testGetMovingWindowFrameIndicesRejectsInvalidWindowLength(testCase)
+            stack = testCase.createXYTStack(10);
+
+            testCase.verifyError(@() stack.getMovingWindowFrameIndices(5, 0), ...
+                "MATLAB:validators:mustBePositive")
+            testCase.verifyError(@() stack.getMovingWindowFrameIndices(5, 2.5), ...
+                "MATLAB:validators:mustBeInteger")
+        end
+
         function testGetDimensionNumberReturnsExpectedAxis(testCase)
             data = reshape(uint16(1:(5*4*2*3*6)), [5, 4, 2, 3, 6]);
             stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXCZT');
