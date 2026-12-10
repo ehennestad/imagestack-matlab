@@ -78,6 +78,16 @@ classdef TestImageStackInsertImage < matlab.unittest.TestCase
                 'IMAGESTACK:InsertSizeMismatch')
         end
 
+        function testInsertRejectsImageOfAnotherClass(testCase)
+            data = reshape((1:(4*5*3)) / 100, [4, 5, 3]);
+            stack = imagestack.ImageStack(data, "DataDimensionArrangement", "YXT");
+            imageData = 500 * ones(4, 5, "uint16");
+
+            testCase.verifyError(@() stack.insertImage(imageData, 2), ...
+                "IMAGESTACK:InsertClassMismatch")
+            testCase.verifyEqual(stack.getFrameSet("all"), data)
+        end
+
         function testInsertRejectsIndexOutOfRange(testCase)
             stack = imagestack.ImageStack(zeros(4, 5, 3, 'uint8'), ...
                 'DataDimensionArrangement', 'YXT');
