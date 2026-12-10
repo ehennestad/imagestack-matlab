@@ -23,6 +23,7 @@ classdef TestImageStackStaticCache < matlab.unittest.TestCase
 
             stack.addToStaticCache(zeros(4, 4, 2, 'uint8'), 1:2)
 
+            testCase.verifyEqual(stack.getFrameSetSize("cache"), [4, 4, 2])
             testCase.verifyEqual(stack.getFrameSetSize('cache'), ...
                 size(stack.getFrameSet('cache')))
         end
