@@ -43,6 +43,14 @@ Important rule:
 This distinction is important because it keeps adapters simple and avoids
 recursive setter behavior.
 
+`DataDimensionArrangement` has a letter for every dimension of `DataSize`
+up to the last dimension that is not of length 1. The set methods of both
+properties raise `IMAGESTACK:InvalidDimensionArrangement` for a value that
+breaks this. A backend that adds a dimension assigns
+`DataDimensionArrangement` before `DataSize`, as
+`MatlabArray.insertImageData` does when a single image becomes a `YXT`
+stack.
+
 ### `imagestack.data.VirtualArray`
 
 `VirtualArray` extends `ImageStackData` for file-backed storage.
