@@ -37,6 +37,18 @@ classdef TestImageStackInsertImage < matlab.unittest.TestCase
             testCase.verifyEqual(stack.MetaData.Size, [4, 5, 4])
         end
 
+        function testInsertSeveralTimepointsAtOnce(testCase)
+            data = reshape(uint8(1:(4*5*3)), [4, 5, 3]);
+            inserted = cat(3, 200 * ones(4, 5, "uint8"), 201 * ones(4, 5, "uint8"));
+            stack = imagestack.ImageStack(data, "DataDimensionArrangement", "YXT");
+
+            stack.insertImage(inserted, 2)
+
+            expected = cat(3, data(:, :, 1), inserted, data(:, :, 2:3));
+            testCase.verifyEqual(stack.getFrameSet("all"), expected)
+            testCase.verifyEqual(stack.MetaData.SizeT, 5)
+        end
+
         function testAppendMultiChannelTimepoint(testCase)
             data = zeros(4, 5, 2, 3, 'uint8');
             inserted = ones(4, 5, 2, 'uint8');
