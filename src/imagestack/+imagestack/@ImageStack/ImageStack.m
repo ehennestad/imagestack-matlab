@@ -421,10 +421,15 @@ classdef ImageStack < handle
         %insertImage Insert image data as new timepoints of an in-memory stack.
         %
         %   imageData must match the stack in every dimension except T and
-        %   must have the class of the stack data (DataType). insertInd is
-        %   the timepoint the first inserted image gets and defaults to the
-        %   end of the stack. A stack without a T dimension, such as a
+        %   must have the class of the stack data (DataType). It can hold
+        %   several timepoints, which are inserted as one block. insertInd
+        %   is the timepoint the first inserted image gets and defaults to
+        %   the end of the stack. A stack without a T dimension, such as a
         %   single image, becomes a time series.
+        %
+        %   Raises IMAGESTACK:InsertNotSupported for a file-backed stack, a
+        %   stack with more than one plane, and a stack whose data
+        %   dimension order differs from its stack dimension order.
             if nargin < 3 || isempty(insertInd)
                 insertInd = obj.NumTimepoints + 1;
             end
