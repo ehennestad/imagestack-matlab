@@ -423,26 +423,6 @@ classdef ImageStackDataCore < handle
                 dataArrangement, 'stable');
         end
         
-        function assertArrangementDescribesSize(dimArrangement, dataSize)
-        %assertArrangementDescribesSize Require a letter for every data dimension.
-        %
-        %   Indexing with fewer subscripts than the data has dimensions
-        %   folds the remaining dimensions into the last subscript, so a
-        %   short arrangement would read the wrong elements without an
-        %   error. Trailing dimensions of length 1 need no letter. Either
-        %   input is empty while an object is being constructed.
-            if isempty(dimArrangement) || isempty(dataSize)
-                return
-            end
-
-            numDataDimensions = find(dataSize ~= 1, 1, 'last');
-            if ~isempty(numDataDimensions) && numDataDimensions > numel(dimArrangement)
-                error('IMAGESTACK:InvalidDimensionArrangement', ...
-                    ['Data of size %s has more dimensions than the dimension ', ...
-                    'arrangement "%s" describes.'], mat2str(dataSize), dimArrangement)
-            end
-        end
-
         function validateDimensionArrangement(dimArrangement, refArrangement)
             
             % Check that dimension arrangement is a char
@@ -476,6 +456,29 @@ classdef ImageStackDataCore < handle
         end
     end
     
+    methods (Static, Access = protected)
+
+        function assertArrangementDescribesSize(dimArrangement, dataSize)
+        %assertArrangementDescribesSize Require a letter for every data dimension.
+        %
+        %   Indexing with fewer subscripts than the data has dimensions
+        %   folds the remaining dimensions into the last subscript, so a
+        %   short arrangement would read the wrong elements without an
+        %   error. Trailing dimensions of length 1 need no letter. Either
+        %   input is empty while an object is being constructed.
+            if isempty(dimArrangement) || isempty(dataSize)
+                return
+            end
+
+            numDataDimensions = find(dataSize ~= 1, 1, 'last');
+            if ~isempty(numDataDimensions) && numDataDimensions > numel(dimArrangement)
+                error('IMAGESTACK:InvalidDimensionArrangement', ...
+                    ['Data of size %s has more dimensions than the dimension ', ...
+                    'arrangement "%s" describes.'], mat2str(dataSize), dimArrangement)
+            end
+        end
+    end
+
     methods (Static)
         
         function byteSize = getImageDataByteSize(imageSize, dataType)
