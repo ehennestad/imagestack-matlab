@@ -710,14 +710,28 @@ classdef ImageStack < handle
                 return
             end
 
+            % The selections are used as subscripts directly: a vector of
+            % indices and a colon are both valid subscripts.
             dimC = obj.getStackAxisNumber('C');
-            if ~isempty(dimC) && ~isequal(obj.CurrentChannel, ':')
-                subs{dimC} = obj.CurrentChannel;
+            if ~isempty(dimC)
+                subs{dimC} = obj.selectionToSubscript(obj.CurrentChannel);
             end
 
             dimZ = obj.getStackAxisNumber('Z');
-            if ~isempty(dimZ) && ~isequal(obj.CurrentPlane, ':')
-                subs{dimZ} = obj.CurrentPlane;
+            if ~isempty(dimZ)
+                subs{dimZ} = obj.selectionToSubscript(obj.CurrentPlane);
+            end
+        end
+
+        function subscript = selectionToSubscript(~, selection)
+        %selectionToSubscript Convert a channel or plane selection to a subscript.
+        %
+        %   A selection is a vector of indices or a colon. Indexing needs
+        %   the colon as a character, so a string ":" is converted.
+            if isstring(selection)
+                subscript = char(selection);
+            else
+                subscript = selection;
             end
         end
 
