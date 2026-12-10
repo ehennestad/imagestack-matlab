@@ -100,7 +100,7 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
         end
 
         function testReopenWithShorterArrangementIsRejected(testCase)
-            array = imagestack.virtual.Binary(testCase.FilePath, [2, 3, 4, 5], "uint8");
+            array = testCase.createArray();
             delete(array)
 
             testCase.verifyError( ...
@@ -108,9 +108,11 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
                 "DataDimensionArrangement", 'YXT'), ...
                 "IMAGESTACK:InvalidDimensionArrangement")
 
+            % YXTZ is the saved arrangement. The default for data with
+            % four dimensions is YXCT.
             reopened = imagestack.virtual.Binary(testCase.FilePath);
             cleanup = onCleanup(@() delete(reopened));
-            testCase.verifyEqual(reopened.DataDimensionArrangement, 'YXCT')
+            testCase.verifyEqual(reopened.DataDimensionArrangement, 'YXTZ')
         end
 
         function testRejectedCreationLeavesNoFiles(testCase)
