@@ -27,6 +27,19 @@ classdef TestVirtualArrayPartialWrites < matlab.unittest.TestCase
             testCase.verifyEqual(array(:, :, :, :), expected)
         end
 
+        function testWriteChannelsInReversedOrder(testCase)
+            % [2 1] selects every channel but is not a whole-frame
+            % selection, because the data is assigned in another order.
+            [array, expected] = testCase.createArray();
+            cleanup = onCleanup(@() delete(array));
+            newChannels = cat(3, 7000 * ones(4, 5, "uint16"), 8000 * ones(4, 5, "uint16"));
+
+            array(:, :, [2, 1], 2) = newChannels;
+
+            expected(:, :, [2, 1], 2) = newChannels;
+            testCase.verifyEqual(array(:, :, :, :), expected)
+        end
+
         function testWriteImageRegionAcrossTimepoints(testCase)
             [array, expected] = testCase.createArray();
             cleanup = onCleanup(@() delete(array));
