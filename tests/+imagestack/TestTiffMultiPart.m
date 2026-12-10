@@ -57,6 +57,15 @@ classdef TestTiffMultiPart < matlab.unittest.TestCase
             testCase.verifyEqual(size(stack), [5, 4, 3])
             testCase.verifyEqual(stack.getFrameSet(2), data(:, :, 2))
         end
+
+        function testWriteIsRejected(testCase)
+            filePath = fullfile(testCase.TempFolder, 'stack.tif');
+            data = reshape(uint16(1:60), [5, 4, 3]);
+            writeMultipageTiff(filePath, data)
+            array = imagestack.virtual.TiffMultiPart(filePath);
+
+            testCase.verifyError(@() writeFirstImage(array), 'IMAGESTACK:ReadOnly')
+        end
     end
 end
 
@@ -68,4 +77,8 @@ for i = 1:size(data, 3)
         imwrite(data(:, :, i), filePath, 'tif', 'WriteMode', 'append')
     end
 end
+end
+
+function writeFirstImage(array)
+array(:, :, 1) = zeros(5, 4, 'uint16');
 end
