@@ -213,15 +213,7 @@ classdef ImageStack < handle
                 mode = 'standard';
             end
 
-            useStaticCache = false;
-            if ischar(frameInd) || isstring(frameInd)
-                if strcmp(frameInd, 'all')
-                    frameInd = ':';
-                elseif strcmp(frameInd, 'cache')
-                    useStaticCache = obj.HasStaticCache;
-                    frameInd = ':';
-                end
-            end
+            [frameInd, useStaticCache] = obj.resolveFrameIndKeyword(frameInd);
 
             if ~useStaticCache
                 subs = obj.buildAccessSubs(frameInd, mode);
@@ -332,15 +324,7 @@ classdef ImageStack < handle
                 mode = 'standard';
             end
 
-            useStaticCache = false;
-            if ischar(frameInd) || isstring(frameInd)
-                if strcmp(frameInd, 'all')
-                    frameInd = ':';
-                elseif strcmp(frameInd, 'cache')
-                    useStaticCache = obj.HasStaticCache;
-                    frameInd = ':';
-                end
-            end
+            [frameInd, useStaticCache] = obj.resolveFrameIndKeyword(frameInd);
 
             if ~useStaticCache
                 subs = obj.buildAccessSubs(frameInd, mode);
@@ -712,6 +696,22 @@ classdef ImageStack < handle
             dimZ = obj.getStackAxisNumber('Z');
             if ~isempty(dimZ) && ~isequal(obj.CurrentPlane, ':')
                 subs{dimZ} = obj.CurrentPlane;
+            end
+        end
+
+        function [frameInd, useStaticCache] = resolveFrameIndKeyword(obj, frameInd)
+        %resolveFrameIndKeyword Replace the keywords 'all' and 'cache' by ':'.
+        %
+        %   useStaticCache is true when frameInd is 'cache' and the stack
+        %   has a static cache.
+            useStaticCache = false;
+            if ischar(frameInd) || isstring(frameInd)
+                if strcmp(frameInd, 'all')
+                    frameInd = ':';
+                elseif strcmp(frameInd, 'cache')
+                    useStaticCache = obj.HasStaticCache;
+                    frameInd = ':';
+                end
             end
         end
 
