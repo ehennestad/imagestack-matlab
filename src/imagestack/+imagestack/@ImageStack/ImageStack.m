@@ -582,14 +582,13 @@ classdef ImageStack < handle
         end
 
         function dimLength = getDimensionLength(obj, dimName)
-            % size(obj.Data) has one entry per stack dimension, including a
-            % trailing singleton that size() drops from a MATLAB array.
-            axisNumber = obj.getStackAxisNumber(dimName);
-            if isempty(axisNumber)
+            % DataSize has no entry for a trailing dimension of length 1,
+            % and it keeps a length of 0, which size(obj.Data) reports as 1.
+            dataAxis = strfind(obj.Data.DataDimensionArrangement, dimName);
+            if isempty(dataAxis) || dataAxis > numel(obj.Data.DataSize)
                 dimLength = 1;
             else
-                stackSize = size(obj.Data);
-                dimLength = stackSize(axisNumber);
+                dimLength = obj.Data.DataSize(dataAxis);
             end
         end
 

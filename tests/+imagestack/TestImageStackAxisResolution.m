@@ -45,6 +45,13 @@ classdef TestImageStackAxisResolution < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getFrameSet(1), imageData)
         end
 
+        function testEmptyTimeSeriesHasNoTimepoints(testCase)
+            stack = imagestack.ImageStack(zeros(5, 4, 0, "uint8"), "DataDimensionArrangement", "YXT");
+
+            testCase.verifyEqual(stack.NumTimepoints, 0)
+            testCase.verifyEqual(stack.NumFrames, 0)
+        end
+
         function testSingleImageAcceptsOnlyIndexOne(testCase)
             imageData = reshape(uint8(1:20), [5, 4]);
             stack = imagestack.ImageStack(imageData, 'DataDimensionArrangement', 'YX');
