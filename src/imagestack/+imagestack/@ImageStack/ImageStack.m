@@ -300,6 +300,10 @@ classdef ImageStack < handle
 
         function dataSize = getFrameSetSize(obj, frameInd, mode)
         %getFrameSetSize Return the size of a requested frame set.
+        %
+        %   frameInd 'cache' gives the size of the data stored with
+        %   addToStaticCache, and the size of all frames when nothing is
+        %   cached.
             if nargin < 2 || isempty(frameInd)
                 frameInd = ':';
             end
@@ -384,7 +388,11 @@ classdef ImageStack < handle
         %addToStaticCache Store image data for getFrameSet(obj, 'cache').
         %
         %   The cache holds one array and a new call replaces it. It is
-        %   cleared when Data is replaced or written to.
+        %   cleared when Data is replaced or written to through the stack:
+        %   by writeFrameSet, insertImage or stack.Data(...) = value.
+        %
+        %   frameIndices is stored with imData. No method reads it:
+        %   getFrameSet(obj, 'cache') returns imData for any frameIndices.
             if nargin < 3
                 frameIndices = [];
             end
