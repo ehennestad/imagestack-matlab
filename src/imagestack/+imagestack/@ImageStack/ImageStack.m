@@ -351,10 +351,11 @@ classdef ImageStack < handle
 
             % The window holds exactly windowLength indices, or every index
             % when the dimension is shorter. An even window cannot be
-            % centered on frameNum, so it takes the extra index after it.
+            % centered on frameNum, so it takes the extra index before it,
+            % as movmean, movsum and movmedian do.
             % Near either end the window is shifted inward, not shortened.
             numIndices = min(windowLength, numFrames);
-            numBefore = floor((numIndices-1)/2);
+            numBefore = floor(numIndices/2);
             firstIndex = frameNum - numBefore;
             firstIndex = min(max(firstIndex, 1), numFrames-numIndices+1);
             frameIndices = firstIndex:(firstIndex+numIndices-1);

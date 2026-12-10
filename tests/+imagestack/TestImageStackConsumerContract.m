@@ -117,7 +117,7 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             stack = testCase.createXYTStack(10);
 
             testCase.verifyEqual(stack.getMovingWindowFrameIndices(1, 4), 1:4)
-            testCase.verifyEqual(stack.getMovingWindowFrameIndices(5, 4), 4:7)
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(5, 4), 3:6)
             testCase.verifyEqual(stack.getMovingWindowFrameIndices(10, 4), 7:10)
         end
 
