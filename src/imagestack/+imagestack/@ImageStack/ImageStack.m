@@ -710,9 +710,8 @@ classdef ImageStack < handle
                 return
             end
 
-            % The selections are used as subscripts directly. Comparing
-            % them with ':' through isequal would read the number 58 as a
-            % colon, because 58 is the character code of ':'.
+            % The selections are used as subscripts directly: a vector of
+            % indices and a colon are both valid subscripts.
             dimC = obj.getStackAxisNumber('C');
             if ~isempty(dimC)
                 subs{dimC} = obj.selectionToSubscript(obj.CurrentChannel);
