@@ -103,10 +103,10 @@ classdef TestImageStackInsertImage < matlab.unittest.TestCase
         function testInsertRejectsIndexOutOfRange(testCase)
             stack = imagestack.ImageStack(zeros(4, 5, 3, 'uint8'), ...
                 'DataDimensionArrangement', 'YXT');
-            image = ones(4, 5, 'uint8');
+            imageData = ones(4, 5, 'uint8');
 
             for invalidIndex = [0, 5, 1.5]
-                testCase.verifyError(@() stack.insertImage(image, invalidIndex), ...
+                testCase.verifyError(@() stack.insertImage(imageData, invalidIndex), ...
                     'IMAGESTACK:InsertIndexOutOfRange')
             end
             testCase.verifyEqual(stack.NumTimepoints, 3)
