@@ -99,6 +99,32 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
             testCase.verifyEqual(size(array), newDataSize)
         end
 
+        function testReopenWithShorterArrangementIsRejected(testCase)
+            array = testCase.createArray();
+            delete(array)
+
+            testCase.verifyError( ...
+                @() imagestack.virtual.Binary(testCase.FilePath, ...
+                "DataDimensionArrangement", 'YXT'), ...
+                "IMAGESTACK:InvalidDimensionArrangement")
+
+            % YXTZ is the saved arrangement. The default for data with
+            % four dimensions is YXCT.
+            reopened = imagestack.virtual.Binary(testCase.FilePath);
+            cleanup = onCleanup(@() delete(reopened));
+            testCase.verifyEqual(reopened.DataDimensionArrangement, 'YXTZ')
+        end
+
+        function testRejectedCreationLeavesNoFiles(testCase)
+            testCase.verifyError( ...
+                @() imagestack.virtual.Binary(testCase.FilePath, [2, 3, 4, 5], ...
+                "uint8", "DataDimensionArrangement", 'YXT'), ...
+                "IMAGESTACK:InvalidDimensionArrangement")
+
+            testCase.verifyFalse(isfile(testCase.FilePath))
+            testCase.verifyFalse(isfile(testCase.getMetadataFilePath()))
+        end
+
         function testFailedConstructionIsWarningFree(testCase)
             % The destructor runs for an object whose constructor failed.
             % An error in it surfaces as a warning.
@@ -117,9 +143,13 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
         end
 
         function arrangement = readSavedArrangement(testCase)
-            [folder, name] = fileparts(testCase.FilePath);
-            metadata = jsondecode(fileread(fullfile(folder, [name, '.yaml'])));
+            metadata = jsondecode(fileread(testCase.getMetadataFilePath()));
             arrangement = metadata.DimensionArrangement;
+        end
+
+        function filePath = getMetadataFilePath(testCase)
+            [folder, name] = fileparts(testCase.FilePath);
+            filePath = fullfile(folder, [name, '.yaml']);
         end
 
         function hasConstructionFailed = constructWithInvalidOption(testCase)
