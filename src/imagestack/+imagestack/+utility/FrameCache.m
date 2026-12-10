@@ -80,13 +80,9 @@ classdef FrameCache < handle
         function invalidateData(obj, frameIndices)
         %invalidateData Forget cached frames, so that they are read again.
         %
-        %   frameIndices is a vector of frame indices, or ':' for all.
-            if ischar(frameIndices) && strcmp(frameIndices, ':')
-                obj.CachedFrameIndices(:) = 0;
-            else
-                isInvalidated = ismember(obj.CachedFrameIndices, frameIndices);
-                obj.CachedFrameIndices(isInvalidated) = 0;
-            end
+        %   frameIndices is a vector of frame indices.
+            isInvalidated = ismember(obj.CachedFrameIndices, frameIndices);
+            obj.CachedFrameIndices(isInvalidated) = 0;
         end
 
         function submitData(obj, frameData, frameIndices)
