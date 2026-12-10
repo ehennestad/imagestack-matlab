@@ -49,6 +49,52 @@ classdef TestImageStackInsertImage < matlab.unittest.TestCase
             testCase.verifyEqual(stack.MetaData.SizeT, 5)
         end
 
+        function testInsertTimepointBlockIntoSingleImage(testCase)
+            first = reshape(uint8(1:20), [4, 5]);
+            inserted = cat(3, first + 100, first + 101, first + 102);
+            stack = imagestack.ImageStack(first, "DataDimensionArrangement", "YX");
+
+            stack.insertImage(inserted)
+
+            testCase.verifyEqual(stack.DataDimensionOrder, 'YXT')
+            testCase.verifyEqual(stack.getFrameSet("all"), cat(3, first, inserted))
+            testCase.verifyEqual(stack.MetaData.SizeT, 4)
+        end
+
+        function testAppendToEmptyTimeSeries(testCase)
+            inserted = reshape(uint8(1:20), [4, 5]);
+            stack = imagestack.ImageStack(zeros(4, 5, 0, "uint8"), "DataDimensionArrangement", "YXT");
+
+            stack.insertImage(inserted)
+
+            testCase.verifyEqual(stack.NumTimepoints, 1)
+            testCase.verifyEqual(stack.getFrameSet("all"), inserted)
+        end
+
+        function testAppendToSeriesWithOneMultiChannelTimepoint(testCase)
+            % The data has size [4 5 2], with no entry for the T of YXCT.
+            first = reshape(uint8(1:40), [4, 5, 2]);
+            inserted = first + 100;
+            stack = imagestack.ImageStack(first, "DataDimensionArrangement", "YXCT");
+
+            stack.insertImage(inserted)
+
+            testCase.verifyEqual(stack.NumTimepoints, 2)
+            testCase.verifyEqual(stack.getFrameSet("all", "extended"), cat(4, first, inserted))
+        end
+
+        function testInsertWithIndexOfIntegerClass(testCase)
+            % 300 timepoints do not fit in the class of the index.
+            data = zeros(2, 2, 300, "uint8");
+            inserted = ones(2, 2, "uint8");
+            stack = imagestack.ImageStack(data, "DataDimensionArrangement", "YXT");
+
+            stack.insertImage(inserted, uint8(2))
+
+            testCase.verifyEqual(stack.NumTimepoints, 301)
+            testCase.verifyEqual(stack.getFrameSet(2), inserted)
+        end
+
         function testAppendMultiChannelTimepoint(testCase)
             data = zeros(4, 5, 2, 3, 'uint8');
             inserted = ones(4, 5, 2, 'uint8');
