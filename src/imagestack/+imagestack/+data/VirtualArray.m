@@ -47,8 +47,8 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
 
             if ~isfile(fileReference) && ~isempty(creationArgs.DataSize)
                 % createFile writes the data file and its metadata file,
-                % so arrangements that do not match are rejected before
-                % the call.
+                % so a size or a stack arrangement that does not fit the
+                % data arrangement is rejected before the call.
                 obj.DataSize = creationArgs.DataSize;
                 obj.resolveDimensionArrangements()
                 obj.createFile(fileReference, creationArgs.DataSize, ...

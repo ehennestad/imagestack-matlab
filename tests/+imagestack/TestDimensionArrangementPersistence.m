@@ -145,6 +145,16 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
             testCase.verifyFalse(isfile(testCase.getMetadataFilePath()))
         end
 
+        function testRejectedCreationLeavesNoFiles(testCase)
+            testCase.verifyError( ...
+                @() imagestack.virtual.Binary(testCase.FilePath, [2, 3, 4, 5], ...
+                "uint8", "DataDimensionArrangement", 'YXT'), ...
+                "IMAGESTACK:InvalidDimensionArrangement")
+
+            testCase.verifyFalse(isfile(testCase.FilePath))
+            testCase.verifyFalse(isfile(testCase.getMetadataFilePath()))
+        end
+
         function testFailedConstructionIsWarningFree(testCase)
             % The destructor runs for an object whose constructor failed.
             % An error in it surfaces as a warning.
