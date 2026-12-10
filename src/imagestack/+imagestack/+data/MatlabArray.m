@@ -84,6 +84,10 @@ classdef MatlabArray < imagestack.data.abstract.ImageStackData
                     'insertInd must be an integer from 1 to %d.', numTimepoints + 1)
             end
 
+            % A colon range takes the class of an integer operand, which
+            % cannot hold a timepoint count beyond that class.
+            insertInd = double(insertInd);
+
             subsBefore = repmat({':'}, 1, numDims);
             subsBefore{timeDim} = 1:(insertInd-1);
             subsAfter = repmat({':'}, 1, numDims);
