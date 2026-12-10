@@ -68,10 +68,12 @@ classdef ImageStack < handle
 
             % Projections, intensity limits and the static cache describe
             % the previous data. MATLAB assigns the backend back to this
-            % property after an indexed write such as
-            % stack.Data(:, :, 1) = image, so those writes clear them too.
-            % A write through a separate reference to the backend handle
-            % cannot be detected here.
+            % property after a paren-indexed write such as
+            % stack.Data(:, :, 1) = imageData, so those writes clear them
+            % too. No other write does: a change made on the backend
+            % handle itself (through a separate reference,
+            % stack.Data.<property> = value, or a backend method) is not
+            % seen here.
             obj.clearDerivedCaches()
         end
 
