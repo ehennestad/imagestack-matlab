@@ -1,0 +1,46 @@
+classdef TestStackOrderIndexing < matlab.unittest.TestCase
+%TestStackOrderIndexing Indexing and size of data stored in another order than the stack.
+
+    methods (Test)
+        function testEndKeywordUsesStackSize(testCase)
+            [array, stackOrderData] = createPermutedArray();
+
+            testCase.verifyEqual(array(:, :, end), stackOrderData(:, :, end))
+            testCase.verifyEqual(array(end, :, :), stackOrderData(end, :, :))
+            testCase.verifyEqual(array(:, end-1, 2:end), stackOrderData(:, end-1, 2:end))
+
+            % The last timepoint of the stack is row 6 of the T-Y-X data.
+            framePatch = uint16([101, 102, 103; 104, 105, 106]);
+            array(:, :, end) = framePatch;
+            testCase.verifyEqual(squeeze(array.DataArray(6, :, :)), framePatch)
+        end
+
+        function testEndKeywordOnPropertyValue(testCase)
+            array = createPermutedArray();
+
+            testCase.verifyEqual(array.DataSize(end), 3)
+            testCase.verifyEqual(array.DataDimensionArrangement(end), 'X')
+        end
+
+        function testSizeOfDimensionsBeyondTheStack(testCase)
+            array = createPermutedArray();
+
+            testCase.verifyEqual(size(array, 5), 1)
+            [numRows, numBeyond] = size(array, [1, 5]);
+            testCase.verifyEqual([numRows, numBeyond], [2, 1])
+        end
+
+        function testSizeOfNoDimensionsIsEmpty(testCase)
+            array = createPermutedArray();
+
+            testCase.verifyEmpty(size(array, []))
+        end
+    end
+end
+
+function [array, stackOrderData] = createPermutedArray()
+% Data is stored as T-Y-X with sizes 6, 2 and 3. The stack presents Y-X-T.
+data = reshape(uint16(1:(6*2*3)), [6, 2, 3]);
+array = imagestack.data.MatlabArray(data, DataDimensionArrangement='TYX');
+stackOrderData = permute(data, [2, 3, 1]);
+end
