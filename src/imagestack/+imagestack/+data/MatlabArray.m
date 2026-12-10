@@ -37,12 +37,12 @@ classdef MatlabArray < imagestack.data.abstract.ImageStackData
         function insertImageData(obj, imageData, insertInd)
         %insertImageData Insert image data along the time dimension.
         %
-        %   imageData is in data dimension order and must match the array
-        %   in every dimension except T. insertInd is the timepoint that
-        %   the first inserted image gets, from 1 to the number of
-        %   timepoints plus 1. An array without a T dimension, such as a
-        %   single image, becomes a time series with T as the last
-        %   dimension.
+        %   imageData is in data dimension order, must match the array in
+        %   every dimension except T and must have the class of the array.
+        %   insertInd is the timepoint that the first inserted image gets,
+        %   from 1 to the number of timepoints plus 1. An array without a T
+        %   dimension, such as a single image, becomes a time series with T
+        %   as the last dimension.
             hasTimeDimension = contains(obj.DataDimensionArrangement, 'T');
             if hasTimeDimension
                 timeDim = obj.getDataDimensionNumber('T');
@@ -64,6 +64,15 @@ classdef MatlabArray < imagestack.data.abstract.ImageStackData
                     '(%s). All dimensions except T must match.'], ...
                     mat2str(size(imageData)), mat2str(arraySize), ...
                     obj.DataDimensionArrangement)
+            end
+
+            % cat converts its inputs to one class, which would change the
+            % class of the timepoints that the array already holds.
+            if ~strcmp(class(imageData), class(obj.DataArray))
+                error("IMAGESTACK:InsertClassMismatch", ...
+                    "Image data of class %s cannot be inserted into data of class %s. " + ...
+                    "Convert the image data to %s with cast before inserting it.", ...
+                    class(imageData), class(obj.DataArray), class(obj.DataArray))
             end
 
             numTimepoints = arraySize(timeDim);
