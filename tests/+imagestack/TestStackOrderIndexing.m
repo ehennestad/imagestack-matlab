@@ -65,6 +65,11 @@ classdef TestStackOrderIndexing < matlab.unittest.TestCase
 
             testCase.verifyError(@() array([1, 5]), ...
                 'IMAGESTACK:LinearIndexingNotSupported')
+
+            mask = false(size(array));
+            mask([1, 5]) = true;
+            testCase.verifyError(@() array(mask), ...
+                "IMAGESTACK:LinearIndexingNotSupported")
         end
     end
 end
