@@ -57,6 +57,14 @@ classdef TestImageStackAxisResolution < matlab.unittest.TestCase
                 'IMAGESTACK:FrameIndexOutOfRange')
         end
 
+        function testSingleImageProjectsToItself(testCase)
+            imageData = reshape(uint8(1:20), [5, 4]);
+            stack = imagestack.ImageStack(imageData, "DataDimensionArrangement", "YX");
+
+            testCase.verifyEqual(stack.getProjection("max"), imageData)
+            testCase.verifyEqual(stack.getFullProjection("mean"), imageData)
+        end
+
         function testGetChunkAlongPlaneAxisOfVolumeTimeSeries(testCase)
             data = reshape(uint16(1:(3*2*4*5)), [3, 2, 4, 5]);
             stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXZT');

@@ -227,6 +227,12 @@ classdef ImageStack < handle
             end
             if nargin < 4 || isempty(dim)
                 dim = obj.getAccessAxisName();
+                if isempty(dim)
+                    % A single image has no access axis. The first dimension
+                    % after the stack dimensions has length 1, and max, min
+                    % and mean along it return the image.
+                    dim = numel(obj.DimensionOrder) + 1;
+                end
             end
             if nargin < 5 || isempty(mode)
                 mode = 'standard';
