@@ -215,7 +215,8 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
 
         function data = getLinearizedData(~)
             error('IMAGESTACK:NotImplemented', ...
-                'Linear indexing is not implemented for virtual data.')
+                ['Reading all elements with obj(:) is not supported for ', ...
+                'virtual data. Use one subscript per dimension.'])
         end
 
         function subs = frameind2subs(obj, frameInd)
