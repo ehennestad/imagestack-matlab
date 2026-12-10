@@ -121,13 +121,8 @@ classdef ImageStackDataCore < handle
             ndim = numel(obj.DataDimensionArrangement);
         end
         
-        function dataType = class(obj)
-        %CLASS Implement class function to mimic array functionality.
-            dataType = sprintf('%s (%s ImageStackData)', obj(1).DataType, obj(1).StackDimensionArrangement);
-        end
-        
         function name = getDataAdapterClass(obj)
-            fullClassName = builtin('class', obj);
+            fullClassName = class(obj);
             splitClassName = strsplit(fullClassName, '.');
             name = splitClassName{end};
         end
