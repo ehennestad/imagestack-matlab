@@ -126,7 +126,9 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             % writeFrames replaces whole frames. When the subscripts select
             % part of a frame, such as one channel, one plane or an image
             % region, the frames are read, the selected part is replaced,
-            % and the frames are written back.
+            % and the frames are written back. All selected frames are in
+            % memory at once, which is every frame when the frame
+            % subscript is a colon.
             if ~obj.isWholeFrameSelection(subs, dim)
                 frameData = obj.readFrames(frameInd);
 
