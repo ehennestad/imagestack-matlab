@@ -81,6 +81,23 @@ classdef TestImageStackAxisResolution < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getChunk(2, 3, 'C'), data(:, :, 4, :))
         end
 
+        function testGetChunkOfStackWithoutChunkAxisIsWholeStack(testCase)
+            data = reshape(uint8(1:(5*4*6)), [5, 4, 6]);
+            stack = imagestack.ImageStack(data, "DataDimensionArrangement", "YXZ");
+
+            testCase.verifyEqual(stack.getChunk(1, 2, "T"), data)
+        end
+
+        function testGetChunkSizeOfStackWithoutChunkAxisIsFullSize(testCase)
+            stack = imagestack.ImageStack(zeros(5, 4, 6, "uint8"), ...
+                "DataDimensionArrangement", "YXZ");
+            bytesPerPlane = 5 * 4; % uint8
+
+            chunkSize = stack.getChunkSize(2 * bytesPerPlane, "T");
+
+            testCase.verifyEqual(chunkSize, [5, 4, 6])
+        end
+
         function testGetChunkSizeWithPermutedDataOrder(testCase)
             stack = createPermutedStack();
             bytesPerPixel = 2; % uint16
@@ -102,6 +119,28 @@ classdef TestImageStackAxisResolution < matlab.unittest.TestCase
                 size(stack.getFrameSet(1:3, 'extended')))
             testCase.verifyEqual(stack.getFrameSetSize('all', 'extended'), ...
                 size(stackOrderData))
+        end
+
+        function testExtendedReadOfFileWithPermutedDataOrder(testCase)
+            % The file stores Y-X-T-Z (6 timepoints, 2 planes) and the
+            % stack presents Y-X-Z-T.
+            tempFolder = testCase.applyFixture( ...
+                matlab.unittest.fixtures.TemporaryFolderFixture);
+            filePath = fullfile(tempFolder.Folder, 'stack.mat');
+            fileData = reshape(uint16(1:(5*4*6*2)), [5, 4, 6, 2]);
+            imagestack.MockVirtualArray.createFile(filePath, size(fileData), "uint16")
+            matFile = matfile(filePath, "Writable", true);
+            matFile.ImageArray = fileData;
+
+            virtualData = imagestack.MockVirtualArray(filePath, ...
+                "DataDimensionArrangement", "YXTZ", ...
+                "StackDimensionArrangement", "YXZT");
+            stack = imagestack.ImageStack(virtualData);
+
+            timepoint = 5;
+            expectedPlanes = permute(fileData(:, :, timepoint, :), [1, 2, 4, 3]);
+            testCase.verifyEqual(stack.getFrameSet(timepoint, "extended"), ...
+                expectedPlanes)
         end
 
         function testStandardReadWithPermutedDataOrder(testCase)
