@@ -125,14 +125,16 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             numTimepoints = 10;
             stack = testCase.createXYTStack(numTimepoints);
 
-            for windowLength = 1:6
+            for windowLength = 1:numTimepoints
                 for frameNum = 1:numTimepoints
                     indices = stack.getMovingWindowFrameIndices(frameNum, windowLength);
+                    diagnostic = sprintf("frameNum %d, windowLength %d", ...
+                        frameNum, windowLength);
 
-                    testCase.verifyNumElements(indices, windowLength)
-                    testCase.verifyTrue(ismember(frameNum, indices))
-                    testCase.verifyGreaterThanOrEqual(indices(1), 1)
-                    testCase.verifyLessThanOrEqual(indices(end), numTimepoints)
+                    testCase.verifyNumElements(indices, windowLength, diagnostic)
+                    testCase.verifyTrue(ismember(frameNum, indices), diagnostic)
+                    testCase.verifyGreaterThanOrEqual(indices(1), 1, diagnostic)
+                    testCase.verifyLessThanOrEqual(indices(end), numTimepoints, diagnostic)
                 end
             end
         end
