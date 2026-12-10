@@ -128,6 +128,21 @@ classdef TestImageStackAxisResolution < matlab.unittest.TestCase
                 size(stackOrderData))
         end
 
+        function testReadsWithTimeStoredFirst(testCase)
+            % T-Y-X data shown as Y-X-T is a cyclic permutation. Unlike a
+            % swap of two dimensions, it differs from its inverse.
+            backendData = reshape(uint16(1:(6*5*4)), [6, 5, 4]);
+            stack = imagestack.ImageStack(backendData, "DataDimensionArrangement", "TYX");
+            stackOrderData = permute(backendData, [2, 3, 1]);
+
+            testCase.verifyEqual(stack.DimensionOrder, 'YXT')
+            testCase.verifyEqual(stack.getFullImage(), stackOrderData)
+            testCase.verifyEqual(stack.getFrameSet(2:3, "extended"), stackOrderData(:, :, 2:3))
+            testCase.verifyEqual(stack.getFrameSetSize(2:3, "extended"), [5, 4, 2])
+            testCase.verifyEqual(stack.getProjection("max", [], "T", "extended"), ...
+                max(stackOrderData, [], 3))
+        end
+
         function testExtendedReadOfFileWithPermutedDataOrder(testCase)
             % The file stores Y-X-T-Z (6 timepoints, 2 planes) and the
             % stack presents Y-X-Z-T.
