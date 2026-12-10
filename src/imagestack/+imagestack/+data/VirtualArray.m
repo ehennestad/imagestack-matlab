@@ -108,7 +108,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
 
         function data = readData(obj, subs)
             if numel(subs) < numel(obj.DataSize)
-                subs{end+1:numel(obj.DataSize)} = {1};
+                subs(end+1:numel(obj.DataSize)) = {1};
             end
 
             dim = obj.getFrameIndexingDimension();
@@ -120,9 +120,25 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         end
 
         function writeData(obj, subs, data)
-            obj.validateFrameSize(data)
             dim = obj.getFrameIndexingDimension();
             frameInd = obj.resolveFrameIndices(subs{dim});
+
+            % writeFrames replaces whole frames. When the subscripts select
+            % part of a frame, such as one channel, one plane or an image
+            % region, the frames are read, the selected part is replaced,
+            % and the frames are written back. All selected frames are in
+            % memory at once, which is every frame when the frame
+            % subscript is a colon.
+            if ~obj.isWholeFrameSelection(subs, dim)
+                frameData = obj.readFrames(frameInd);
+
+                partSubs = subs;
+                partSubs{dim} = ':';
+                frameData(partSubs{:}) = data;
+                data = frameData;
+            end
+
+            obj.validateFrameSize(data)
             obj.writeFrames(data, frameInd);
 
             if obj.HasCachedData
@@ -161,6 +177,18 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             % depends on the arrangement.
             if obj.UseDynamicCache
                 obj.initializeDynamicFrameCache()
+            end
+        end
+
+        function tf = isWholeFrameSelection(obj, subs, frameDim)
+        %isWholeFrameSelection True if subs select every element of every dimension except frameDim.
+            tf = true;
+            for i = setdiff(1:numel(subs), frameDim)
+                dimLength = obj.getDimLength(obj.DataDimensionArrangement(i));
+                isColon = ischar(subs{i}) && strcmp(subs{i}, ':');
+                if ~isColon && ~isequal(reshape(subs{i}, 1, []), 1:dimLength)
+                    tf = false;
+                end
             end
         end
 
