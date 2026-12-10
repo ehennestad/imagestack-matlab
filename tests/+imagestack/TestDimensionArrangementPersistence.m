@@ -145,6 +145,20 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
             testCase.verifyFalse(isfile(testCase.getMetadataFilePath()))
         end
 
+        function testReopenWithShorterArrangementIsRejected(testCase)
+            array = imagestack.virtual.Binary(testCase.FilePath, [2, 3, 4, 5], "uint8");
+            delete(array)
+
+            testCase.verifyError( ...
+                @() imagestack.virtual.Binary(testCase.FilePath, ...
+                "DataDimensionArrangement", 'YXT'), ...
+                "IMAGESTACK:InvalidDimensionArrangement")
+
+            reopened = imagestack.virtual.Binary(testCase.FilePath);
+            cleanup = onCleanup(@() delete(reopened));
+            testCase.verifyEqual(reopened.DataDimensionArrangement, 'YXCT')
+        end
+
         function testRejectedCreationLeavesNoFiles(testCase)
             testCase.verifyError( ...
                 @() imagestack.virtual.Binary(testCase.FilePath, [2, 3, 4, 5], ...
