@@ -334,7 +334,14 @@ classdef ImageStack < handle
         end
 
         function frameIndices = getMovingWindowFrameIndices(obj, frameNum, windowLength, dim)
-            if nargin < 4 || isempty(dim)
+            arguments
+                obj
+                frameNum
+                windowLength (1,1) {mustBeInteger, mustBePositive}
+                dim = []
+            end
+
+            if isempty(dim)
                 dim = 'T';
             end
 
