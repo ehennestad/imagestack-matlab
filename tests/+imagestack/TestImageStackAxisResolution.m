@@ -119,6 +119,14 @@ classdef TestImageStackAxisResolution < matlab.unittest.TestCase
             testCase.verifyEqual(projection, max(stackOrderData, [], 4))
         end
 
+        function testChunkDimensionMustBeChannelPlaneOrTime(testCase)
+            stack = imagestack.ImageStack(zeros(5, 4, 6, "uint8"), ...
+                "DataDimensionArrangement", "YXT");
+
+            testCase.verifyError(@() stack.getChunkSize(40, "Y"), ...
+                "IMAGESTACK:InvalidChunkDimension")
+        end
+
         function testGetProjectionRejectsMissingDimension(testCase)
             stack = imagestack.ImageStack(zeros(5, 4, 6, 'uint8'), ...
                 'DataDimensionArrangement', 'YXT');

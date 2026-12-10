@@ -717,6 +717,7 @@ classdef ImageStack < handle
 
         function validateChunkDimension(~, dim)
             assert(any(strcmp(dim, {'C', 'Z', 'T'})), ...
+                'IMAGESTACK:InvalidChunkDimension', ...
                 'dim must be ''C'', ''Z'', or ''T''')
         end
 
