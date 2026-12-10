@@ -352,7 +352,7 @@ classdef ImageStack < handle
             arguments
                 obj
                 frameNum
-                windowLength (1,1) {mustBeInteger, mustBePositive}
+                windowLength (1,1) double {mustBeInteger, mustBePositive}
                 dim = []
             end
 
