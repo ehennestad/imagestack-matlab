@@ -1,7 +1,7 @@
 classdef TestVirtualArrayPartialWrites < matlab.unittest.TestCase
 %TestVirtualArrayPartialWrites Writes that replace part of a frame on disk.
 %
-%   The file stores Y-X-C-T data with 2 channels and 3 timepoints.
+%   createArray stores Y-X-C-T data with 2 channels and 3 timepoints.
 
     properties
         FilePath
@@ -75,6 +75,47 @@ classdef TestVirtualArrayPartialWrites < matlab.unittest.TestCase
 
             expected(:, :, 2, [1, 3]) = newImages;
             testCase.verifyEqual(stack.getFullImage(), expected)
+        end
+
+        function testWriteOnePlaneOfOneTimepoint(testCase)
+            expected = reshape(uint16(1:(4*5*2*3*2)), [4, 5, 2, 3, 2]);
+            array = imagestack.virtual.Binary(testCase.FilePath, size(expected), ...
+                "uint16", "DataDimensionArrangement", 'YXCZT');
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, :, :, :) = expected;
+            newPlane = 7000 * ones(4, 5, 2, "uint16");
+
+            array(:, :, :, 2, 1) = newPlane;
+
+            expected(:, :, :, 2, 1) = newPlane;
+            testCase.verifyEqual(array(:, :, :, :, :), expected)
+        end
+
+        function testWriteOneChannelOfFileStoredAsYXTC(testCase)
+            % The file stores Y-X-T-C data with 3 timepoints and 2
+            % channels. The stack presents Y-X-C-T.
+            data = reshape(uint16(1:(4*5*3*2)), [4, 5, 3, 2]);
+            expected = permute(data, [1, 2, 4, 3]);
+            array = imagestack.virtual.Binary(testCase.FilePath, size(data), ...
+                "uint16", "DataDimensionArrangement", 'YXTC');
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, :, :) = expected;
+            newChannel = 7000 * ones(4, 5, 1, 2, "uint16");
+
+            array(:, :, 2, [1, 3]) = newChannel;
+
+            expected(:, :, 2, [1, 3]) = newChannel;
+            testCase.verifyEqual(array(:, :, :, :), expected)
+        end
+
+        function testReadFileWithTrailingSizeOfOne(testCase)
+            data = reshape(uint16(1:(4*5*3)), [4, 5, 3]);
+            array = imagestack.virtual.Binary(testCase.FilePath, [4, 5, 3, 1], ...
+                "uint16", "DataDimensionArrangement", 'YXT');
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, :) = data;
+
+            testCase.verifyEqual(array(:, :, 2), data(:, :, 2))
         end
 
         function testReadDataPadsMissingSubscripts(testCase)
