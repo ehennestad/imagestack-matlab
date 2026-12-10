@@ -121,6 +121,14 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getMovingWindowFrameIndices(10, 4), 7:10)
         end
 
+        function testGetMovingWindowFrameIndicesWindowLengthOfIntegerClass(testCase)
+            % Division of an integer class rounds, which would move the
+            % window of an odd length off its center.
+            stack = testCase.createXYTStack(20);
+
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(10, uint8(5)), 8:12)
+        end
+
         function testGetMovingWindowFrameIndicesHasRequestedLength(testCase)
             numTimepoints = 10;
             stack = testCase.createXYTStack(numTimepoints);
@@ -131,7 +139,7 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
                     diagnostic = sprintf("frameNum %d, windowLength %d", ...
                         frameNum, windowLength);
 
-                    testCase.verifyNumElements(indices, windowLength, diagnostic)
+                    testCase.verifyEqual(indices, indices(1):(indices(1)+windowLength-1), diagnostic)
                     testCase.verifyTrue(ismember(frameNum, indices), diagnostic)
                     testCase.verifyGreaterThanOrEqual(indices(1), 1, diagnostic)
                     testCase.verifyLessThanOrEqual(indices(end), numTimepoints, diagnostic)
