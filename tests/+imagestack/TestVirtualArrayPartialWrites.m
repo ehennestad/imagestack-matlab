@@ -50,6 +50,19 @@ classdef TestVirtualArrayPartialWrites < matlab.unittest.TestCase
             testCase.verifyEqual(array(:, :, :, 1:3), expected)
         end
 
+        function testPartialWriteWithLogicalSubscriptThroughCache(testCase)
+            [array, expected] = testCase.createArray("UseDynamicCache", true);
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, :, :);
+            mask = logical([0, 1, 1]);
+            newChannel = 7000 * ones(4, 5, 1, 2, "uint16");
+
+            array(:, :, 2, mask) = newChannel;
+
+            expected(:, :, 2, mask) = newChannel;
+            testCase.verifyEqual(array(:, :, :, :), expected)
+        end
+
         function testWriteFrameSetWritesCurrentChannel(testCase)
             [array, expected] = testCase.createArray();
             delete(array)
