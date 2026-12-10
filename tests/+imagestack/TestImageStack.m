@@ -23,6 +23,12 @@ classdef TestImageStack < matlab.unittest.TestCase
 
             testCase.verifyEqual(planeStack.getFrameSet(1), data(:, :, 58, 1))
             testCase.verifyEqual(channelStack.getFrameSet(1), data(:, :, 58, 1))
+
+            planeStack.writeFrameSet(zeros(2, 2, "uint16"), 1)
+
+            expectedData = data;
+            expectedData(:, :, 58, 1) = 0;
+            testCase.verifyEqual(planeStack.getFullImage(), expectedData)
         end
 
         function testColonSelectsAllPlanes(testCase)
