@@ -127,7 +127,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             % part of a frame, such as one channel, one plane or an image
             % region, the frames are read, the selected part is replaced,
             % and the frames are written back.
-            if ~obj.selectsWholeFrames(subs, dim)
+            if ~obj.isWholeFrameSelection(subs, dim)
                 frameData = obj.readFrames(frameInd);
 
                 partSubs = subs;
@@ -178,8 +178,8 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             end
         end
 
-        function tf = selectsWholeFrames(obj, subs, frameDim)
-        %selectsWholeFrames True if subs cover every dimension except frameDim.
+        function tf = isWholeFrameSelection(obj, subs, frameDim)
+        %isWholeFrameSelection True if subs select every element of every dimension except frameDim.
             tf = true;
             for i = setdiff(1:numel(subs), frameDim)
                 dimLength = obj.getDimLength(obj.DataDimensionArrangement(i));
