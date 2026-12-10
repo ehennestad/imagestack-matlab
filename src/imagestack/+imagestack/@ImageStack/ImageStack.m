@@ -158,6 +158,10 @@ classdef ImageStack < handle
         %
         %   `standard` mode respects CurrentChannel and CurrentPlane.
         %   `extended` mode returns all channels and planes.
+        %   Along the axis that frameInd indexes, frameInd is the selection
+        %   in both modes: in a YXZ stack, frameInd replaces CurrentPlane
+        %   in standard mode, and extended mode returns the planes in
+        %   frameInd.
         %   Both modes return data in stack dimension order.
             if nargin < 2 || isempty(frameInd)
                 frameInd = ':';
