@@ -47,6 +47,11 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
 
             isNewFile = ~isfile(fileReference) && ~isempty(creationArgs.DataSize);
             if isNewFile
+                % createFile writes the data file and its metadata file,
+                % so a size that the arrangement does not describe is
+                % rejected before the call.
+                obj.assertArrangementDescribesSize( ...
+                    obj.DataDimensionArrangement, creationArgs.DataSize)
                 obj.createFile(fileReference, creationArgs.DataSize, ...
                     creationArgs.DataType)
             end
