@@ -47,6 +47,15 @@ classdef TestTiffMultiPart < matlab.unittest.TestCase
             testCase.verifyEqual(array(:, :, :), expected)
         end
 
+        function testReadWithLogicalFrameSubscript(testCase)
+            filePath = fullfile(testCase.TempFolder, 'stack.tif');
+            data = reshape(uint16(1:60), [5, 4, 3]);
+            writeMultipageTiff(filePath, data)
+            array = imagestack.virtual.TiffMultiPart(filePath);
+
+            testCase.verifyEqual(array(:, :, [true, false, true]), data(:, :, [1, 3]))
+        end
+
         function testImageStackCanOpenTiff(testCase)
             filePath = fullfile(testCase.TempFolder, 'stack.tif');
             data = reshape(uint16(1:60), [5, 4, 3]);
