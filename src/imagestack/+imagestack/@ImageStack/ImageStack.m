@@ -183,6 +183,11 @@ classdef ImageStack < handle
         %   in standard mode, and extended mode returns the planes in
         %   frameInd.
         %   Both modes return data in stack dimension order.
+        %
+        %   frameInd can also be 'all', or 'cache' to return the data stored
+        %   with addToStaticCache. Cached data is returned as stored, so
+        %   mode, CurrentChannel and CurrentPlane do not apply to it. With
+        %   nothing cached, 'cache' reads all frames.
             if nargin < 2 || isempty(frameInd)
                 frameInd = ':';
             end
@@ -190,16 +195,14 @@ classdef ImageStack < handle
                 mode = 'standard';
             end
 
-            if ischar(frameInd) || isstring(frameInd)
-                if strcmp(frameInd, 'all')
-                    frameInd = ':';
-                elseif strcmp(frameInd, 'cache')
-                    frameInd = ':';
-                end
-            end
+            [frameInd, useStaticCache] = obj.resolveFrameIndKeyword(frameInd);
 
-            subs = obj.buildAccessSubs(frameInd, mode);
-            data = obj.Data(subs{:});
+            if ~useStaticCache
+                subs = obj.buildAccessSubs(frameInd, mode);
+                data = obj.Data(subs{:});
+            else
+                data = obj.StaticCacheData;
+            end
         end
 
         function writeFrameSet(obj, imageArray, frameInd)
@@ -297,6 +300,10 @@ classdef ImageStack < handle
 
         function dataSize = getFrameSetSize(obj, frameInd, mode)
         %getFrameSetSize Return the size of a requested frame set.
+        %
+        %   frameInd 'cache' gives the size of the data stored with
+        %   addToStaticCache, and the size of all frames when nothing is
+        %   cached.
             if nargin < 2 || isempty(frameInd)
                 frameInd = ':';
             end
@@ -304,14 +311,14 @@ classdef ImageStack < handle
                 mode = 'standard';
             end
 
-            if ischar(frameInd) || isstring(frameInd)
-                if strcmp(frameInd, 'all') || strcmp(frameInd, 'cache')
-                    frameInd = ':';
-                end
-            end
+            [frameInd, useStaticCache] = obj.resolveFrameIndKeyword(frameInd);
 
-            subs = obj.buildAccessSubs(frameInd, mode);
-            dataSize = obj.getIndexedDataSize(size(obj.Data), subs);
+            if ~useStaticCache
+                subs = obj.buildAccessSubs(frameInd, mode);
+                dataSize = obj.getIndexedDataSize(size(obj.Data), subs);
+            else
+                dataSize = size(obj.StaticCacheData);
+            end
         end
 
         function projectionImage = getFullProjection(obj, projectionName)
@@ -378,6 +385,14 @@ classdef ImageStack < handle
         end
 
         function addToStaticCache(obj, imData, frameIndices)
+        %addToStaticCache Store image data for getFrameSet(obj, 'cache').
+        %
+        %   The cache holds one array and a new call replaces it. It is
+        %   cleared when Data is replaced or written to through the stack:
+        %   by writeFrameSet, insertImage or stack.Data(...) = value.
+        %
+        %   frameIndices is stored with imData. No method reads it:
+        %   getFrameSet(obj, 'cache') returns imData for any frameIndices.
             if nargin < 3
                 frameIndices = [];
             end
@@ -662,6 +677,22 @@ classdef ImageStack < handle
             dimZ = obj.getStackAxisNumber('Z');
             if ~isempty(dimZ) && ~isequal(obj.CurrentPlane, ':')
                 subs{dimZ} = obj.CurrentPlane;
+            end
+        end
+
+        function [frameInd, useStaticCache] = resolveFrameIndKeyword(obj, frameInd)
+        %resolveFrameIndKeyword Replace the keywords 'all' and 'cache' by ':'.
+        %
+        %   useStaticCache is true when frameInd is 'cache' and the stack
+        %   has a static cache.
+            useStaticCache = false;
+            if ischar(frameInd) || isstring(frameInd)
+                if strcmp(frameInd, 'all')
+                    frameInd = ':';
+                elseif strcmp(frameInd, 'cache')
+                    useStaticCache = obj.HasStaticCache;
+                    frameInd = ':';
+                end
             end
         end
 
