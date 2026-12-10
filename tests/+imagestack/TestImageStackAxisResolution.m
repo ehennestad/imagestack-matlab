@@ -37,21 +37,21 @@ classdef TestImageStackAxisResolution < matlab.unittest.TestCase
         function testSingleTimepointSeriesKeepsTimeAxis(testCase)
             % size() drops the trailing singleton, so DataSize is [5, 4]
             % while the arrangement has three letters.
-            image = reshape(uint8(1:20), [5, 4, 1]);
-            stack = imagestack.ImageStack(image, 'DataDimensionArrangement', 'YXT');
+            imageData = reshape(uint8(1:20), [5, 4, 1]);
+            stack = imagestack.ImageStack(imageData, 'DataDimensionArrangement', 'YXT');
 
             testCase.verifyEqual(stack.NumTimepoints, 1)
             testCase.verifyEqual(stack.NumFrames, 1)
-            testCase.verifyEqual(stack.getFrameSet(1), image)
+            testCase.verifyEqual(stack.getFrameSet(1), imageData)
         end
 
         function testSingleImageAcceptsOnlyIndexOne(testCase)
-            image = reshape(uint8(1:20), [5, 4]);
-            stack = imagestack.ImageStack(image, 'DataDimensionArrangement', 'YX');
+            imageData = reshape(uint8(1:20), [5, 4]);
+            stack = imagestack.ImageStack(imageData, 'DataDimensionArrangement', 'YX');
 
             testCase.verifyEqual(stack.NumFrames, 1)
-            testCase.verifyEqual(stack.getFrameSet(1), image)
-            testCase.verifyEqual(stack.getFrameSet('all'), image)
+            testCase.verifyEqual(stack.getFrameSet(1), imageData)
+            testCase.verifyEqual(stack.getFrameSet('all'), imageData)
             testCase.verifyEqual(stack.getFrameSetSize(1), [5, 4])
             testCase.verifyError(@() stack.getFrameSet(2), ...
                 'IMAGESTACK:FrameIndexOutOfRange')
