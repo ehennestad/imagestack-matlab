@@ -417,9 +417,9 @@ classdef ImageStack < handle
         %
         %   The cache holds one array and a new call replaces it. It is
         %   cleared when Data is replaced or written to through the stack:
-        %   by writeFrameSet, insertImage or stack.Data(...) = value. It
-        %   is not used while the stack has another dimension order than
-        %   when it was stored.
+        %   by writeFrameSet, insertImage or stack.Data(...) = value. An
+        %   empty imData also clears it. The cache is not used while the
+        %   stack has another dimension order than when it was stored.
         %
         %   imData is in stack dimension order and holds every channel and
         %   plane, as getFrameSet(obj, frameIndices, 'extended') returns it.
@@ -429,7 +429,9 @@ classdef ImageStack < handle
                 frameIndices = [];
             end
 
-            obj.assertCacheCoversFrames(imData)
+            if ~isempty(imData)
+                obj.assertCacheCoversFrames(imData)
+            end
 
             obj.StaticCacheData = imData;
             obj.StaticCacheFrameIndices = frameIndices;
