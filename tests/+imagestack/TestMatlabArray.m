@@ -11,6 +11,12 @@ classdef TestMatlabArray < matlab.unittest.TestCase
             testCase.verifyEqual(array.StackDimensionArrangement, 'YXT')
         end
 
+        function testClassReturnsClassName(testCase)
+            array = imagestack.data.MatlabArray(zeros(5, 4, 3, 'uint16'));
+
+            testCase.verifyEqual(class(array), 'imagestack.data.MatlabArray')
+        end
+
         function testCustomDimensionArrangement(testCase)
             data = rand(5, 4, 3);
             array = imagestack.data.MatlabArray(data, ...
