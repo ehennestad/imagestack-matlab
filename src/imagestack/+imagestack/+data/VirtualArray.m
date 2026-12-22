@@ -130,6 +130,8 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
                 partSubs{dim} = ':';
                 frameData(partSubs{:}) = data;
                 data = frameData;
+            elseif isscalar(data)
+                data = obj.expandScalarToFrames(data, numel(frameInd));
             end
 
             obj.validateFrameSize(data)
@@ -184,6 +186,14 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
                     tf = false;
                 end
             end
+        end
+
+        function data = expandScalarToFrames(obj, value, numFrames)
+        %expandScalarToFrames Fill whole frames with one value, in the class of the file.
+            frameSetSize = arrayfun(@(letter) obj.getDimLength(letter), ...
+                obj.DataDimensionArrangement);
+            frameSetSize(obj.getFrameIndexingDimension()) = numFrames;
+            data = repmat(cast(value, obj.DataType), frameSetSize);
         end
 
         function validateFrameSize(obj, data)

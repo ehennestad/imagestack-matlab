@@ -16,6 +16,32 @@ classdef TestVirtualArrayPartialWrites < matlab.unittest.TestCase
     end
 
     methods (Test)
+        function testAssignScalarToWholeImages(testCase)
+            % The value is a double and the file holds uint16.
+            [array, expected] = testCase.createArray();
+            cleanup = onCleanup(@() delete(array));
+
+            array(:, :, :, 2) = 7000;
+
+            expected(:, :, :, 2) = 7000;
+            testCase.verifyEqual(array(:, :, :, :), expected)
+
+            array(:, :, :, :) = 0;
+            testCase.verifyEqual(array(:, :, :, :), zeros(size(expected), 'uint16'))
+        end
+
+        function testAssignScalarIsVisibleThroughCache(testCase)
+            [array, expected] = testCase.createArray('UseDynamicCache', true);
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, :, :);
+            selectedTimepoints = [true, false, true];
+
+            array(:, :, :, selectedTimepoints) = 7000;
+
+            expected(:, :, :, selectedTimepoints) = 7000;
+            testCase.verifyEqual(array(:, :, :, :), expected)
+        end
+
         function testWriteOneChannelOfOneTimepoint(testCase)
             [array, expected] = testCase.createArray();
             cleanup = onCleanup(@() delete(array));
