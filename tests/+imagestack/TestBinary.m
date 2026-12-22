@@ -70,7 +70,7 @@ classdef TestBinary < matlab.unittest.TestCase
             binaryArray = imagestack.virtual.Binary(filePath, size(data), 'uint16');
             delete(binaryArray)
             listingBefore = dir(filePath);
-            pause(1.1) % File systems store the modification time in seconds
+            pause(1.1) % dir gives the modification time in whole seconds
 
             binaryArray = imagestack.virtual.Binary(filePath);
             binaryArray(:, :, :) = data;
@@ -99,5 +99,50 @@ classdef TestBinary < matlab.unittest.TestCase
                 delete(reopened)
             end
         end
+
+        function testClosingAfterFolderChangeKeepsOtherFile(testCase)
+            % A relative path names another file after the folder changes.
+            data = reshape(uint16(1:60), [5, 4, 3]);
+            folders = fullfile(testCase.TempFolder, {'first', 'second'});
+            for i = 1:2
+                mkdir(folders{i})
+                binaryArray = imagestack.virtual.Binary( ...
+                    fullfile(folders{i}, 'stack.raw'), size(data), 'uint16');
+                binaryArray(:, :, :) = data;
+                delete(binaryArray)
+            end
+
+            originalFolder = cd(folders{1});
+            restoreFolder = onCleanup(@() cd(originalFolder));
+            binaryArray = imagestack.virtual.Binary('stack.raw');
+            binaryArray(:, :, :) = data + 1000;
+            cd(folders{2})
+            delete(binaryArray)
+
+            testCase.verifyEqual(readElements(fullfile(folders{1}, 'stack.raw')), data(:) + 1000)
+            testCase.verifyEqual(readElements(fullfile(folders{2}, 'stack.raw')), data(:))
+        end
+
+        function testClosingKeepsFileThatReplacedTheMappedFile(testCase)
+            testCase.assumeFalse(ispc, "Windows does not delete a mapped file.")
+            filePath = fullfile(testCase.TempFolder, 'stack.raw');
+            data = reshape(uint16(1:60), [5, 4, 3]);
+            replacedArray = imagestack.virtual.Binary(filePath, size(data), 'uint16');
+            replacedArray(:, :, :) = data;
+
+            delete(filePath)
+            newArray = imagestack.virtual.Binary(filePath, size(data), 'uint16');
+            delete(replacedArray)
+            delete(newArray)
+
+            testCase.verifyEqual(readElements(filePath), zeros(60, 1, 'uint16'))
+        end
     end
+end
+
+function elements = readElements(filePath)
+% readElements - Read a file of uint16 values without the class under test
+    fileId = fopen(filePath, 'r');
+    closeFile = onCleanup(@() fclose(fileId));
+    elements = fread(fileId, Inf, '*uint16');
 end
