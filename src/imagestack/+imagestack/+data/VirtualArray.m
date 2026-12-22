@@ -102,7 +102,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
 
         function data = readData(obj, subs)
             if numel(subs) < numel(obj.DataSize)
-                subs{end+1:numel(obj.DataSize)} = {1};
+                subs(end+1:numel(obj.DataSize)) = {1};
             end
 
             dim = obj.getFrameIndexingDimension();
