@@ -82,22 +82,18 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             end
         end
 
+        function set.UseDynamicCache(obj, newValue)
+            obj.UseDynamicCache = newValue;
+            obj.updateDynamicFrameCache()
+        end
+
         function tf = get.HasCachedData(obj)
             tf = ~isempty(obj.DynamicFrameCache);
         end
 
         function setDynamicCacheEnabled(obj, tf)
+        %setDynamicCacheEnabled Turn the frame cache on or off, like assigning UseDynamicCache.
             obj.UseDynamicCache = logical(tf);
-
-            if isempty(obj.DataSize) || isempty(obj.DataType)
-                return
-            end
-
-            if obj.UseDynamicCache
-                obj.initializeDynamicFrameCache()
-            else
-                obj.DynamicFrameCache = imagestack.utility.FrameCache.empty;
-            end
         end
 
         function data = readData(obj, subs)
@@ -358,6 +354,15 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
                     'data arrangement "%s". Pass a DataDimensionArrangement ', ...
                     'if the data is stored in another arrangement.'], ...
                     obj.StackDimensionArrangement, obj.DataDimensionArrangement)
+            end
+        end
+
+        function updateDynamicFrameCache(obj)
+        %updateDynamicFrameCache Create or remove the frame cache to match UseDynamicCache.
+            if obj.UseDynamicCache
+                obj.initializeDynamicFrameCache()
+            else
+                obj.DynamicFrameCache = imagestack.utility.FrameCache.empty;
             end
         end
 

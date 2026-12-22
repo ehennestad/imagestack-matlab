@@ -126,6 +126,39 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
             testCase.verifyEqual(array(:, :, :, :), reference(:, :, :, :))
         end
 
+        function testAssigningUseDynamicCacheTurnsCacheOnAndOff(testCase)
+            [array, data] = testCase.createCachedArray();
+            cleanup = onCleanup(@() delete(array));
+
+            array.UseDynamicCache = false;
+            testCase.verifyFalse(array.HasCachedData)
+            testCase.verifyEqual(array(:, :, 2), data(:, :, 2))
+
+            array.UseDynamicCache = true;
+            testCase.verifyTrue(array.HasCachedData)
+            testCase.verifyEqual(array(:, :, 2), data(:, :, 2), "Read with an empty cache.")
+            testCase.verifyEqual(array(:, :, 2), data(:, :, 2), "Read from the cache.")
+        end
+
+        function testDisabledCacheIsNotReadAfterArrangementChange(testCase)
+            % Channels and timepoints swap places in the file, so data that
+            % was cached in the first arrangement is wrong in the second.
+            data = reshape(uint16(1:(4*5*2*3)), [4, 5, 2, 3]);
+            filePath = fullfile(testCase.Folder, 'disabledCache.raw');
+            array = imagestack.virtual.Binary(filePath, size(data), "uint16", ...
+                "DataDimensionArrangement", 'YXCT', "UseDynamicCache", true);
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, :, :) = data;
+            array(:, :, :, 1:2);
+
+            array.UseDynamicCache = false;
+            array.DataDimensionArrangement = 'YXTC';
+
+            reference = imagestack.data.MatlabArray(data, DataDimensionArrangement='YXTC');
+            reference.StackDimensionArrangement = array.StackDimensionArrangement;
+            testCase.verifyEqual(array(:, :, :, :), reference(:, :, :, :))
+        end
+
         function testCacheLengthFollowsLeadingDimension(testCase)
             numFrames = 6;
             cache = imagestack.utility.FrameCache([4, 5, numFrames, 2], 'uint16', 1000, ...
