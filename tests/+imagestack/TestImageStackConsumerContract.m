@@ -162,6 +162,16 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getMovingWindowFrameIndices(2, 5), 1:3)
         end
 
+        function testGetMovingWindowFrameIndicesRequiresOneFrameNum(testCase)
+            % An empty window would be read as all frames by getFrameSet.
+            stack = testCase.createXYTStack(20);
+
+            testCase.verifyError(@() stack.getMovingWindowFrameIndices([], 5), ...
+                "MATLAB:validation:IncompatibleSize")
+            testCase.verifyError(@() stack.getMovingWindowFrameIndices([8, 12], 5), ...
+                "MATLAB:validation:IncompatibleSize")
+        end
+
         function testGetMovingWindowFrameIndicesRejectsInvalidWindowLength(testCase)
             stack = testCase.createXYTStack(10);
 

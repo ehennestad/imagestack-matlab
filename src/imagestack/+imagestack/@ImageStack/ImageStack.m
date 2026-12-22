@@ -379,7 +379,7 @@ classdef ImageStack < handle
         %   takes the window along dim, which is 'C', 'Z' or 'T'.
             arguments
                 obj
-                frameNum double
+                frameNum (1,1) double
                 windowLength (1,1) double {mustBeInteger, mustBePositive}
                 dim = []
             end
