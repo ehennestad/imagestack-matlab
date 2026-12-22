@@ -102,14 +102,11 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
 
         function data = readData(obj, subs)
             if numel(subs) < numel(obj.DataSize)
-                subs{end+1:numel(obj.DataSize)} = {1};
+                subs(end+1:numel(obj.DataSize)) = {1};
             end
 
             dim = obj.getFrameIndexingDimension();
-            frameInd = subs{dim};
-            if ischar(frameInd) && strcmp(frameInd, ':')
-                frameInd = 1:obj.getDimLength(obj.DataDimensionArrangement(dim));
-            end
+            frameInd = obj.resolveFrameIndices(subs{dim});
 
             data = obj.readFrames(frameInd);
             subs{dim} = ':';
@@ -119,8 +116,12 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         function writeData(obj, subs, data)
             obj.validateFrameSize(data)
             dim = obj.getFrameIndexingDimension();
-            frameInd = subs{dim};
+            frameInd = obj.resolveFrameIndices(subs{dim});
             obj.writeFrames(data, frameInd);
+
+            if obj.HasCachedData
+                obj.DynamicFrameCache.invalidateData(frameInd)
+            end
         end
 
         function readMetadata(obj)
@@ -141,6 +142,17 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
     methods (Access = protected)
         function onDataSizeChanged(obj)
             onDataSizeChanged@imagestack.data.abstract.ImageStackData(obj)
+            if obj.UseDynamicCache
+                obj.initializeDynamicFrameCache()
+            end
+        end
+
+        function onDataDimensionArrangementChanged(obj, oldValue, newValue)
+            onDataDimensionArrangementChanged@imagestack.data.abstract.ImageStackData( ...
+                obj, oldValue, newValue)
+
+            % The cache is laid out along the frame dimension, which
+            % depends on the arrangement.
             if obj.UseDynamicCache
                 obj.initializeDynamicFrameCache()
             end
@@ -209,6 +221,22 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             numDims = max(3, ndims(obj));
             subs = repmat({':'}, 1, numDims);
             subs{obj.getFrameIndexingDimension()} = frameInd;
+        end
+
+        function frameIndices = resolveFrameIndices(obj, frameSubscript)
+        %resolveFrameIndices Indices that a subscript selects along the frame dimension.
+        %
+        %   frameIndices = resolveFrameIndices(obj, frameSubscript) returns
+        %   a row vector of indices. frameSubscript is ':', a logical mask
+        %   or a numeric vector.
+            if ischar(frameSubscript) && strcmp(frameSubscript, ':')
+                frameDim = obj.getFrameIndexingDimension();
+                frameIndices = 1:obj.getDimLength(obj.DataDimensionArrangement(frameDim));
+            elseif islogical(frameSubscript)
+                frameIndices = reshape(find(frameSubscript), 1, []);
+            else
+                frameIndices = reshape(frameSubscript, 1, []);
+            end
         end
     end
 
@@ -293,7 +321,10 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         end
 
         function initializeDynamicFrameCache(obj)
-            if isempty(obj.DataType) || isempty(obj.DataSize)
+            % The size, type and arrangement are assigned one at a time
+            % while the object is constructed.
+            if isempty(obj.DataType) || isempty(obj.DataSize) ...
+                    || isempty(obj.DataDimensionArrangement)
                 return
             end
             obj.DynamicFrameCache = imagestack.utility.FrameCache(...
@@ -303,40 +334,27 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
 
         function data = getDataUsingCache(obj, subs)
             frameDim = obj.getFrameIndexingDimension();
-            frameIndices = subs{frameDim};
-            if ischar(frameIndices) && strcmp(frameIndices, ':')
-                frameIndices = 1:obj.DataSize(frameDim);
+            frameIndices = obj.resolveFrameIndices(subs{frameDim});
+
+            % Fetch each frame once. The cache returns its hits in slot
+            % order, so the requested order and any repeated indices are
+            % restored from availableIndices below.
+            [frameData, availableIndices, missIndices] = ...
+                obj.DynamicFrameCache.fetchData(unique(frameIndices));
+
+            if ~isempty(missIndices)
+                readSubs = repmat({':'}, 1, ndims(obj));
+                readSubs{frameDim} = missIndices;
+                uncachedData = obj.readData(readSubs);
+                obj.DynamicFrameCache.submitData(uncachedData, missIndices);
+
+                frameData = cat(frameDim, frameData, uncachedData);
+                availableIndices = [availableIndices, missIndices];
             end
 
-            [cachedData, hitIndices, missIndices] = ...
-                obj.DynamicFrameCache.fetchData(frameIndices);
-
-            if isempty(missIndices)
-                cacheSubs = subs;
-                cacheSubs{frameDim} = ':';
-                data = cachedData(cacheSubs{:});
-                return
-            end
-
-            readSubs = repmat({':'}, 1, numel(obj.DataSize));
-            readSubs{frameDim} = missIndices;
-            uncachedData = obj.readData(readSubs);
-            obj.DynamicFrameCache.submitData(uncachedData, missIndices);
-
-            if isempty(hitIndices)
-                localSubs = subs;
-                [~, localFrameIndices] = ismember(frameIndices, missIndices);
-                localSubs{frameDim} = localFrameIndices;
-                data = uncachedData(localSubs{:});
-                return
-            end
-
-            combinedData = cat(frameDim, cachedData, uncachedData);
-            combinedIndices = [hitIndices, missIndices];
-            [~, order] = ismember(frameIndices, combinedIndices);
-            finalSubs = subs;
-            finalSubs{frameDim} = order;
-            data = combinedData(finalSubs{:});
+            [~, positions] = ismember(frameIndices, availableIndices);
+            subs{frameDim} = positions;
+            data = frameData(subs{:});
         end
     end
 

@@ -46,6 +46,28 @@ classdef TestBinary < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getFrameSet(2), data(:, :, 2))
         end
 
+        function testReadFileWithTrailingSizeOfOne(testCase)
+            filePath = fullfile(testCase.TempFolder, 'stack.raw');
+            data = reshape(uint16(1:(4*5*3)), [4, 5, 3]);
+            array = imagestack.virtual.Binary(filePath, [4, 5, 3, 1], ...
+                "uint16", "DataDimensionArrangement", 'YXT');
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, :) = data;
+
+            testCase.verifyEqual(array(:, :, 2), data(:, :, 2))
+        end
+
+        function testReadDataPadsMissingSubscripts(testCase)
+            filePath = fullfile(testCase.TempFolder, 'stack.raw');
+            data = reshape(uint16(1:(4*5*2*3)), [4, 5, 2, 3]);
+            array = imagestack.virtual.Binary(filePath, size(data), ...
+                "uint16", "DataDimensionArrangement", 'YXCT');
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, :, :) = data;
+
+            testCase.verifyEqual(array.readData({':', ':'}), data(:, :, 1, 1))
+        end
+
         function testBinarySupportsDynamicCache(testCase)
             filePath = fullfile(testCase.TempFolder, 'stack.raw');
             data = reshape(uint16(1:120), [5, 4, 6]);
