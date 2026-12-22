@@ -253,7 +253,7 @@ classdef ImageStack < handle
                 chunkLength = obj.ChunkLength;
             end
             if nargin < 4 || isempty(dim)
-                dim = 'T';
+                dim = obj.getDefaultChunkDimension();
             end
 
             dim = upper(char(dim));
@@ -365,9 +365,11 @@ classdef ImageStack < handle
         %getMovingWindowFrameIndices Indices of a moving window around frameNum.
         %
         %   frameIndices = getMovingWindowFrameIndices(obj, frameNum, windowLength)
-        %   returns windowLength consecutive timepoint indices that include
-        %   frameNum. windowLength is a positive integer. A stack with
-        %   fewer than windowLength timepoints returns all its indices.
+        %   returns windowLength consecutive indices that include frameNum,
+        %   along the axis that getFrameSet indexes: timepoints, or planes
+        %   in a stack without T, or channels in a stack without T and Z.
+        %   windowLength is a positive integer. An axis shorter than
+        %   windowLength returns all its indices.
         %
         %   An odd window is centered on frameNum. An even window cannot be
         %   centered, so it takes the extra index before frameNum, as
@@ -385,7 +387,7 @@ classdef ImageStack < handle
             end
 
             if isempty(dim)
-                dim = 'T';
+                dim = obj.getDefaultChunkDimension();
             end
 
             dim = upper(char(dim));
@@ -559,7 +561,7 @@ classdef ImageStack < handle
                 pctMemoryLoad = 1/8;
             end
             if nargin < 4 || isempty(dim)
-                dim = 'T';
+                dim = obj.getDefaultChunkDimension();
             end
 
             dim = upper(char(dim));
@@ -588,7 +590,7 @@ classdef ImageStack < handle
 
         function chunkSize = getChunkSize(obj, chunkSizeBytes, dim)
             if nargin < 3 || isempty(dim)
-                dim = 'T';
+                dim = obj.getDefaultChunkDimension();
             end
             dim = upper(char(dim));
             obj.validateChunkDimension(dim)
@@ -617,6 +619,12 @@ classdef ImageStack < handle
         end
 
         function [indices, numChunks] = getChunkedFrameIndices(obj, numFramesPerChunk, chunkIndex, dim, firstIdx, lastIdx)
+        %getChunkedFrameIndices Split the indices of a dimension into chunks.
+        %
+        %   dim is 'C', 'Z' or 'T'. It defaults to the axis that getFrameSet
+        %   indexes, so indices can be passed to getFrameSet when dim is
+        %   not given. getChunk, getChunkSize and chooseChunkLength have the
+        %   same default.
             if nargin < 2 || isempty(numFramesPerChunk) || isequal(numFramesPerChunk, inf)
                 numFramesPerChunk = obj.ChunkLength;
             end
@@ -624,7 +632,7 @@ classdef ImageStack < handle
                 chunkIndex = [];
             end
             if nargin < 4 || isempty(dim)
-                dim = 'T';
+                dim = obj.getDefaultChunkDimension();
             end
             if nargin < 5 || isempty(firstIdx)
                 firstIdx = 1;
@@ -734,6 +742,18 @@ classdef ImageStack < handle
                     axisName = candidate;
                     return
                 end
+            end
+        end
+
+        function dim = getDefaultChunkDimension(obj)
+        %getDefaultChunkDimension Dimension of the chunk methods when dim is not given.
+        %
+        %   This is the axis that frameInd indexes, so the indices of a
+        %   chunk can be passed to getFrameSet. A single image has no such
+        %   axis and counts as one timepoint.
+            dim = obj.getAccessAxisName();
+            if isempty(dim)
+                dim = 'T';
             end
         end
 
