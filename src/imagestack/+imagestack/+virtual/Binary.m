@@ -24,15 +24,35 @@ classdef Binary < imagestack.data.VirtualArray
         end
 
         function updateLastModified(obj)
-            fileID = fopen(obj.FilePath, 'a+');
-            cleanup = onCleanup(@() fclose(fileID));
-            frewind(fileID);
-            firstByte = fread(fileID, 1, 'uint8');
-            frewind(fileID);
-            if isempty(firstByte)
-                firstByte = 0;
+        %updateLastModified Set the modification time of the file to now.
+        %
+        %   Writing through a memory map is not guaranteed to update the
+        %   modification time, so file synchronization services can miss
+        %   the change. The first element is rewritten with its own value.
+        %   The file is opened with 'r+', because 'a+' appends every write
+        %   to the end of the file.
+
+            % The path of the memory map is absolute. FilePath can be
+            % relative, and then names another file once the current folder
+            % has changed.
+            filePath = obj.MemMap.Filename;
+            [fileId, errorMessage] = fopen(filePath, 'r+');
+            if fileId == -1
+                error('IMAGESTACK:FileNotOpened', ...
+                    'Could not open "%s" to update its modification time: %s', ...
+                    filePath, errorMessage)
             end
-            fwrite(fileID, firstByte, 'uint8');
+            cleanup = onCleanup(@() fclose(fileId));
+
+            % The mapped file can have been replaced by another file with
+            % the same path. The element is written only if the file holds
+            % the mapped value, so that the data never changes.
+            mappedElement = obj.MemMap.Data.ImageArray(1);
+            storedElement = fread(fileId, 1, ['*', class(mappedElement)]);
+            if isequaln(storedElement, mappedElement)
+                frewind(fileId);
+                fwrite(fileId, storedElement, class(storedElement));
+            end
             obj.IsDirty = false;
         end
     end
