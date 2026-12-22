@@ -202,10 +202,11 @@ classdef ImageStack < handle
         %   frameInd.
         %   Both modes return data in stack dimension order.
         %
-        %   frameInd can also be 'all', or 'cache' to return the data stored
-        %   with addToStaticCache. Cached data is returned as stored, so
-        %   mode, CurrentChannel and CurrentPlane do not apply to it. With
-        %   nothing cached, 'cache' reads all frames.
+        %   frameInd can also be 'all', or 'cache' to read the frames stored
+        %   with addToStaticCache. mode, CurrentChannel and CurrentPlane
+        %   apply to the cached frames as they do to the stack. 'cache'
+        %   reads all frames when nothing is cached, and for in-memory
+        %   data, where every frame is already in memory.
             if nargin < 2 || isempty(frameInd)
                 frameInd = ':';
             end
@@ -215,11 +216,12 @@ classdef ImageStack < handle
 
             [frameInd, useStaticCache] = obj.resolveFrameIndKeyword(frameInd);
 
+            subs = obj.buildAccessSubs(frameInd, mode);
+
             if ~useStaticCache
-                subs = obj.buildAccessSubs(frameInd, mode);
                 data = obj.Data(subs{:});
             else
-                data = obj.StaticCacheData;
+                data = obj.StaticCacheData(subs{:});
             end
         end
 
@@ -318,9 +320,8 @@ classdef ImageStack < handle
         function dataSize = getFrameSetSize(obj, frameInd, mode)
         %getFrameSetSize Return the size of a requested frame set.
         %
-        %   frameInd 'cache' gives the size of the data stored with
-        %   addToStaticCache, and the size of all frames when nothing is
-        %   cached.
+        %   The size is that of the array getFrameSet returns for the same
+        %   inputs, including the keywords 'all' and 'cache'.
             if nargin < 2 || isempty(frameInd)
                 frameInd = ':';
             end
@@ -330,14 +331,16 @@ classdef ImageStack < handle
 
             [frameInd, useStaticCache] = obj.resolveFrameIndKeyword(frameInd);
 
+            subs = obj.buildAccessSubs(frameInd, mode);
+
             if ~useStaticCache
-                subs = obj.buildAccessSubs(frameInd, mode);
                 % size(obj.Data) reports a dimension of length 0 as 1, so the
                 % lengths are looked up per dimension.
                 stackSize = arrayfun(@(letter) obj.getDimensionLength(letter), obj.DimensionOrder);
                 dataSize = obj.getIndexedDataSize(stackSize, subs);
             else
-                dataSize = size(obj.StaticCacheData);
+                cacheSize = size(obj.StaticCacheData, 1:numel(subs));
+                dataSize = obj.getIndexedDataSize(cacheSize, subs);
             end
         end
 
@@ -411,11 +414,15 @@ classdef ImageStack < handle
         %   cleared when Data is replaced or written to through the stack:
         %   by writeFrameSet, insertImage or stack.Data(...) = value.
         %
-        %   frameIndices is stored with imData. No method reads it:
-        %   getFrameSet(obj, 'cache') returns imData for any frameIndices.
+        %   imData is in stack dimension order and holds every channel and
+        %   plane, as getFrameSet(obj, frameIndices, 'extended') returns it.
+        %
+        %   frameIndices is stored with imData. No method reads it.
             if nargin < 3
                 frameIndices = [];
             end
+
+            obj.assertCacheCoversFrames(imData)
 
             obj.StaticCacheData = imData;
             obj.StaticCacheFrameIndices = frameIndices;
@@ -710,16 +717,39 @@ classdef ImageStack < handle
         function [frameInd, useStaticCache] = resolveFrameIndKeyword(obj, frameInd)
         %resolveFrameIndKeyword Replace the keywords 'all' and 'cache' by ':'.
         %
-        %   useStaticCache is true when frameInd is 'cache' and the stack
-        %   has a static cache.
+        %   useStaticCache is true when frameInd is 'cache' and a virtual
+        %   stack has a static cache. In-memory data is read in full, since
+        %   the cache would only hide frames that are already in memory.
             useStaticCache = false;
             if ischar(frameInd) || isstring(frameInd)
                 if strcmp(frameInd, 'all')
                     frameInd = ':';
                 elseif strcmp(frameInd, 'cache')
-                    useStaticCache = obj.HasStaticCache;
+                    useStaticCache = obj.IsVirtual && obj.HasStaticCache;
                     frameInd = ':';
                 end
+            end
+        end
+
+        function assertCacheCoversFrames(obj, imData)
+        %assertCacheCoversFrames Require cached data to hold complete frames.
+        %
+        %   CurrentChannel and CurrentPlane can change after the data is
+        %   cached, so the cache needs every channel and plane. Only the
+        %   axis that frameInd indexes can be shorter than in the stack.
+            numDims = numel(obj.DimensionOrder);
+            cacheSize = size(imData, 1:max(numDims, ndims(imData)));
+            expectedSize = size(obj.Data, 1:numel(cacheSize));
+
+            accessAxis = obj.getAccessAxisNumber();
+            expectedSize(accessAxis) = cacheSize(accessAxis);
+
+            if ~isequal(cacheSize, expectedSize)
+                error('IMAGESTACK:InvalidCacheSize', ...
+                    ['Data of size %s cannot be cached for a %s stack of size %s. ', ...
+                    'It must hold every channel and plane, as getFrameSet ', ...
+                    'returns in extended mode.'], mat2str(size(imData)), ...
+                    obj.DimensionOrder, mat2str(size(obj.Data)))
             end
         end
 
