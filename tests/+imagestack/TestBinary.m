@@ -63,5 +63,26 @@ classdef TestBinary < matlab.unittest.TestCase
             testCase.verifyEqual(frameA, data(:, :, 2))
             testCase.verifyEqual(frameB, data(:, :, 2))
         end
+
+        function testWritingKeepsFileSizeAndUpdatesModificationTime(testCase)
+            filePath = fullfile(testCase.TempFolder, 'stack.raw');
+            data = reshape(uint16(1:60), [5, 4, 3]);
+            binaryArray = imagestack.virtual.Binary(filePath, size(data), 'uint16');
+            delete(binaryArray)
+            listingBefore = dir(filePath);
+            pause(1.1) % File systems store the modification time in seconds
+
+            binaryArray = imagestack.virtual.Binary(filePath);
+            binaryArray(:, :, :) = data;
+            delete(binaryArray)
+
+            listingAfter = dir(filePath);
+            testCase.verifyEqual(listingAfter.bytes, 5*4*3*2)
+            testCase.verifyGreaterThan(listingAfter.datenum, listingBefore.datenum)
+
+            reopened = imagestack.virtual.Binary(filePath);
+            cleanup = onCleanup(@() delete(reopened));
+            testCase.verifyEqual(reopened(:, :, :), data)
+        end
     end
 end

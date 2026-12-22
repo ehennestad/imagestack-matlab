@@ -24,15 +24,26 @@ classdef Binary < imagestack.data.VirtualArray
         end
 
         function updateLastModified(obj)
-            fileID = fopen(obj.FilePath, 'a+');
-            cleanup = onCleanup(@() fclose(fileID));
-            frewind(fileID);
-            firstByte = fread(fileID, 1, 'uint8');
-            frewind(fileID);
-            if isempty(firstByte)
-                firstByte = 0;
+        %updateLastModified Set the modification time of the file to now.
+        %
+        %   Writing through a memory map does not update the modification
+        %   time, so file synchronization services do not detect the
+        %   change. The first byte is rewritten with its own value. The
+        %   file is opened with 'r+', because 'a+' appends every write to
+        %   the end of the file.
+            [fileId, errorMessage] = fopen(obj.FilePath, 'r+');
+            if fileId == -1
+                error('IMAGESTACK:FileNotOpened', ...
+                    'Could not open "%s" to update its modification time: %s', ...
+                    obj.FilePath, errorMessage)
             end
-            fwrite(fileID, firstByte, 'uint8');
+            cleanup = onCleanup(@() fclose(fileId));
+
+            firstByte = fread(fileId, 1, 'uint8');
+            if ~isempty(firstByte)
+                frewind(fileId);
+                fwrite(fileId, firstByte, 'uint8');
+            end
             obj.IsDirty = false;
         end
     end
