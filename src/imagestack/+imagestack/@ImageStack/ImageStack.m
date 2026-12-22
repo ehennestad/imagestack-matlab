@@ -44,6 +44,14 @@ classdef ImageStack < handle
         DataTypeIntensityLimits
     end
 
+    properties (SetAccess = private, Hidden)
+        % Number of times that Data was replaced or written through the
+        % stack. An object that keeps a copy of the data compares it to
+        % find out whether the copy is out of date. Changes made on the
+        % backend handle itself are not counted (see set.Data).
+        DataRevision (1,1) double = 0
+    end
+
     properties (Access = private)
         ProjectionCache struct = struct()
         AssignedIntensityLimits = []
@@ -940,6 +948,7 @@ classdef ImageStack < handle
             obj.ComputedIntensityLimits = [];
             obj.StaticCacheData = [];
             obj.StaticCacheFrameIndices = [];
+            obj.DataRevision = obj.DataRevision + 1;
         end
 
         function clearProjectionCache(obj)

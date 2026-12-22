@@ -337,6 +337,35 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             testCase.verifyEqual(multiresStack.getNumCachedLevels(), 2)
         end
 
+        function testMultiResolutionFollowsWritesToSourceStack(testCase)
+            stack = testCase.createXYTStack(4);
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+
+            % The first write is followed by reads that fill the cache.
+            for value = uint16([1000, 2000])
+                newImage = value * ones(stack.FrameSize, 'uint16');
+                stack.writeFrameSet(newImage, 1)
+
+                testCase.verifyEqual(multiresStack.getFrameSet(1), newImage)
+                testCase.verifyEqual(multiresStack.getFrameSet(1, 'Scale', 0.5), ...
+                    newImage(1:2:end, 1:2:end))
+            end
+        end
+
+        function testMultiResolutionFollowsSourceStackState(testCase)
+            data = reshape(uint16(1:(6*8*2*3)), [6, 8, 2, 3]);
+            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXCT');
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 1, 1))
+
+            stack.CurrentChannel = 2;
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 1))
+
+            stack.Data = imagestack.data.MatlabArray(data + 1000, ...
+                DataDimensionArrangement='YXCT');
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 1) + 1000)
+        end
+
         function testProcessorSimulationWorkflow(testCase)
             sourceData = reshape(uint16(1:(5*4*6)), [5, 4, 6]);
             sourceStack = imagestack.ImageStack(sourceData, 'DataDimensionArrangement', 'YXT');
