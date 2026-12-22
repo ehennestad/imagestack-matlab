@@ -929,7 +929,10 @@ classdef ImageStack < handle
             channelKey = regexprep(mat2str(obj.CurrentChannel), '[^0-9A-Za-z]', '_');
             planeKey = regexprep(mat2str(obj.CurrentPlane), '[^0-9A-Za-z]', '_');
             projectionKey = regexprep(lower(char(projectionName)), '[^0-9A-Za-z]', '_');
-            cacheKey = sprintf('%s_c%s_z%s', projectionKey, channelKey, planeKey);
+            % The dimension order can change through the backend handle,
+            % which does not run set.Data and so does not clear the cache.
+            cacheKey = sprintf('%s_c%s_z%s_%s', projectionKey, channelKey, ...
+                planeKey, obj.DimensionOrder);
         end
 
         function clearDerivedCaches(obj)

@@ -13,6 +13,17 @@ classdef TestImageStackCacheInvalidation < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getDataIntensityLimits(), [200, 200])
         end
 
+        function testFullProjectionFollowsStackDimensionOrder(testCase)
+            data = reshape(uint8(1:(4*6*3)), [4, 6, 3]);
+            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXT');
+            expected = max(data, [], 3);
+            testCase.verifyEqual(stack.getFullProjection('max'), expected)
+
+            stack.Data.StackDimensionArrangement = 'XYT';
+
+            testCase.verifyEqual(stack.getFullProjection('max'), expected')
+        end
+
         function testIndexedWriteThroughDataClearsDerivedCaches(testCase)
             stack = createStack(1);
             stack.getFullProjection('max');
