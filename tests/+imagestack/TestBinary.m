@@ -83,6 +83,14 @@ classdef TestBinary < matlab.unittest.TestCase
             end
         end
 
+        function testReadingAllElementsWithColonIsRejected(testCase)
+            filePath = fullfile(testCase.TempFolder, 'stack.raw');
+            array = imagestack.virtual.Binary(filePath, [5, 4, 3], 'uint16');
+            cleanup = onCleanup(@() delete(array));
+
+            testCase.verifyError(@() array(:), 'IMAGESTACK:NotImplemented')
+        end
+
         function testIndexListErrorDoesNotSuggestColon(testCase)
             % A file refuses array(:), so the error must not suggest it.
             filePath = fullfile(testCase.TempFolder, 'stack.raw');
