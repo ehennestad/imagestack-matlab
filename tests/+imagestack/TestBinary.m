@@ -68,6 +68,46 @@ classdef TestBinary < matlab.unittest.TestCase
             testCase.verifyEqual(array.readData({':', ':'}), data(:, :, 1, 1))
         end
 
+        function testLinearIndexCountsInStackOrder(testCase)
+            % Data is stored as T-Y-X. The stack presents Y-X-T.
+            filePath = fullfile(testCase.TempFolder, 'stack.raw');
+            data = reshape(uint16(1:(6*2*3)), [6, 2, 3]);
+            stackOrderData = permute(data, [2, 3, 1]);
+
+            binaryArray = imagestack.virtual.Binary(filePath, size(data), "uint16", ...
+                "DataDimensionArrangement", 'TYX');
+            binaryArray(:, :, :) = stackOrderData;
+
+            for linearIndex = [1, 2, 7, 20, numel(data)]
+                testCase.verifyEqual(binaryArray(linearIndex), stackOrderData(linearIndex))
+            end
+        end
+
+        function testReadingAllElementsWithColonIsRejected(testCase)
+            filePath = fullfile(testCase.TempFolder, 'stack.raw');
+            array = imagestack.virtual.Binary(filePath, [5, 4, 3], 'uint16');
+            cleanup = onCleanup(@() delete(array));
+
+            testCase.verifyError(@() array(:), 'IMAGESTACK:NotImplemented')
+        end
+
+        function testIndexListErrorDoesNotSuggestColon(testCase)
+            % A file refuses array(:), so the error must not suggest it.
+            filePath = fullfile(testCase.TempFolder, 'stack.raw');
+            array = imagestack.virtual.Binary(filePath, [5, 4, 3], 'uint16');
+            cleanup = onCleanup(@() delete(array));
+
+            try
+                array([1, 5]);
+                testCase.verifyFail("An index list must raise an error.")
+            catch exception
+                testCase.verifyEqual(exception.identifier, ...
+                    'IMAGESTACK:LinearIndexingNotSupported')
+                testCase.verifySubstring(exception.message, 'one subscript per dimension (3)')
+                testCase.verifyFalse(contains(exception.message, 'colon'))
+            end
+        end
+
         function testBinarySupportsDynamicCache(testCase)
             filePath = fullfile(testCase.TempFolder, 'stack.raw');
             data = reshape(uint16(1:120), [5, 4, 6]);
