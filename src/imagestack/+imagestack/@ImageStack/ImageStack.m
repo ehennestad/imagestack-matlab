@@ -236,7 +236,6 @@ classdef ImageStack < handle
 
             obj.validateWriteFrameSetInput(imageArray, subs)
             obj.Data(subs{:}) = imageArray;
-            obj.clearDerivedCaches()
         end
 
         function data = getChunk(obj, chunkIndex, chunkLength, dim)
