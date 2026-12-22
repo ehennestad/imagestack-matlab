@@ -71,7 +71,38 @@ classdef TestStackOrderIndexing < matlab.unittest.TestCase
             testCase.verifyError(@() array(mask), ...
                 "IMAGESTACK:LinearIndexingNotSupported")
         end
+
+        function testAssignmentOutsideSizeIsRejected(testCase)
+            % The stack is Y-X-T with sizes 2, 3 and 6.
+            [array, stackOrderData] = createPermutedArray();
+            longMask = [false(1, 6), true];
+            outsideSubs = {{':', ':', 7}, {':', 4, 1}, {3, 1, 1}, {':', ':', longMask}};
+
+            for i = 1:numel(outsideSubs)
+                testCase.verifyError(@() assignValue(array, outsideSubs{i}, 0), ...
+                    'IMAGESTACK:AssignmentOutOfRange')
+            end
+            testCase.verifyEqual(size(array.DataArray), [6, 2, 3])
+            testCase.verifyEqual(array(:, :, :), stackOrderData)
+        end
+
+        function testAssignmentWithinSizeIsAccepted(testCase)
+            [array, expected] = createPermutedArray();
+            lastTimepoint = zeros(2, 3, 'uint16');
+            longMask = [false(1, 4), true, false, false];
+
+            array(:, :, 6) = lastTimepoint;
+            array(:, :, longMask) = lastTimepoint;
+            array(:, :, []) = zeros(2, 3, 0, 'uint16');
+
+            expected(:, :, [5, 6]) = 0;
+            testCase.verifyEqual(array(:, :, :), expected)
+        end
     end
+end
+
+function assignValue(array, subs, value)
+array(subs{:}) = value;
 end
 
 function [array, stackOrderData] = createPermutedArray()
