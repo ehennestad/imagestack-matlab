@@ -76,6 +76,30 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
             testCase.verifyEqual(array(:, :, :), expectedData)
         end
 
+        function testFrameIndexZeroIsRejected(testCase)
+            % An empty cache slot must not match index 0.
+            [array, ~] = testCase.createCachedArray();
+            cleanup = onCleanup(@() delete(array));
+
+            testCase.verifyError(@() array(:, :, 0), 'MATLAB:badsubscript', ...
+                "Read with an empty cache.")
+
+            array(:, :, :);
+            array(:, :, 2) = 9000 * ones(4, 5, 'uint16');
+            testCase.verifyError(@() array(:, :, 0), 'MATLAB:badsubscript', ...
+                "Read after a write to a cached frame.")
+        end
+
+        function testCacheRangeSpansCachedFrames(testCase)
+            cache = imagestack.utility.FrameCache([4, 5, 6], 'uint16', 1000);
+            testCase.verifyEqual(cache.CacheRange, [0, 0])
+
+            cache.submitData(zeros(4, 5, 3, 'uint16'), [2, 3, 5])
+            cache.invalidateData(5)
+
+            testCase.verifyEqual(cache.CacheRange, [2, 3])
+        end
+
         function testCacheSmallerThanRequest(testCase)
             [array, data] = testCase.createCachedArray('DynamicCacheSize', 2);
             cleanup = onCleanup(@() delete(array));

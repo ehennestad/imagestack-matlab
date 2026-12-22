@@ -17,7 +17,7 @@ classdef FrameCache < handle
 
     properties (Access = private)
         Data
-        CachedFrameIndices
+        CachedFrameIndices  % Frame index held by each slot, NaN for an empty slot
         NextInsertIndex (1,1) double = 1
     end
 
@@ -51,14 +51,14 @@ classdef FrameCache < handle
             obj.CacheLength = min(cacheLength, max(1, cacheSize(obj.LeadingDimension)));
             cacheSize(obj.LeadingDimension) = obj.CacheLength;
             obj.Data = zeros(cacheSize, dataType);
-            obj.CachedFrameIndices = zeros(1, obj.CacheLength);
+            obj.CachedFrameIndices = NaN(1, obj.CacheLength);
         end
 
         function cacheRange = get.CacheRange(obj)
-            if ~any(obj.CachedFrameIndices)
+            validIndices = obj.CachedFrameIndices(~isnan(obj.CachedFrameIndices));
+            if isempty(validIndices)
                 cacheRange = [0, 0];
             else
-                validIndices = obj.CachedFrameIndices(obj.CachedFrameIndices > 0);
                 cacheRange = [min(validIndices), max(validIndices)];
             end
         end
@@ -82,7 +82,7 @@ classdef FrameCache < handle
         %
         %   frameIndices is a vector of frame indices.
             isInvalidated = ismember(obj.CachedFrameIndices, frameIndices);
-            obj.CachedFrameIndices(isInvalidated) = 0;
+            obj.CachedFrameIndices(isInvalidated) = NaN;
         end
 
         function submitData(obj, frameData, frameIndices)
