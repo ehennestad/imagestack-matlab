@@ -1,5 +1,9 @@
 classdef TiffMultiPart < imagestack.data.VirtualArray
 %TiffMultiPart Generic TIFF stack adapter for single or multipart files.
+%
+%   The pages of the file are read as timepoints (YXT, or YXCT for a color
+%   file). Pass a DataDimensionArrangement to read them as planes (YXZ or
+%   YXCZ) or, for a grayscale file, as channels (YXC).
 
     properties (Constant, Hidden)
         FILE_PERMISSION = 'read'
@@ -52,12 +56,23 @@ classdef TiffMultiPart < imagestack.data.VirtualArray
             totalFrames = sum(numFramesPerFile);
 
             if samplesPerPixel > 1
-                obj.DataSize = [imageHeight, imageWidth, samplesPerPixel, totalFrames];
-                obj.DataDimensionArrangement = 'YXCT';
+                dataSize = [imageHeight, imageWidth, samplesPerPixel, totalFrames];
+                supportedArrangements = {'YXCT', 'YXCZ'};
             else
-                obj.DataSize = [imageHeight, imageWidth, totalFrames];
-                obj.DataDimensionArrangement = 'YXT';
+                dataSize = [imageHeight, imageWidth, totalFrames];
+                supportedArrangements = {'YXT', 'YXZ', 'YXC'};
             end
+
+            if isempty(obj.DataDimensionArrangement)
+                obj.DataDimensionArrangement = supportedArrangements{1};
+            elseif ~any(strcmp(obj.DataDimensionArrangement, supportedArrangements))
+                error('IMAGESTACK:InvalidDimensionArrangement', ...
+                    ['The data arrangement "%s" does not describe this TIFF file. ', ...
+                    'With %d sample(s) per pixel, the arrangement must be one of: %s.'], ...
+                    obj.DataDimensionArrangement, samplesPerPixel, ...
+                    strjoin(supportedArrangements, ', '))
+            end
+            obj.DataSize = dataSize;
 
             obj.FrameFileIndex = zeros(1, totalFrames);
             obj.FrameInFileIndex = zeros(1, totalFrames);
