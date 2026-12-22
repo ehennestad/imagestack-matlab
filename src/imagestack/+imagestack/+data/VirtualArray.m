@@ -46,6 +46,11 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             end
 
             if ~isfile(fileReference) && ~isempty(creationArgs.DataSize)
+                % createFile writes the data file and its metadata file,
+                % so arrangements that do not match are rejected before
+                % the call.
+                obj.DataSize = creationArgs.DataSize;
+                obj.resolveDimensionArrangements()
                 obj.createFile(fileReference, creationArgs.DataSize, ...
                     creationArgs.DataType)
             end
@@ -59,8 +64,8 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             assert(~isempty(obj.DataType), ...
                 'DataType should be set in getFileInfo or provided on creation.')
 
-            obj.setDefaultDataDimensionArrangement()
-            obj.setDefaultStackDimensionArrangement()
+            obj.restoreDataDimensionArrangement()
+            obj.resolveDimensionArrangements()
             obj.createMemoryMap()
             obj.updateMetadata()
 
@@ -123,7 +128,11 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         end
 
         function writeMetadata(obj)
-            if strcmp(obj.FILE_PERMISSION, 'write') && ~obj.IsTransient
+            % MetaData is empty when the constructor returned or failed
+            % before creating it, and the destructor still runs for that
+            % object.
+            if strcmp(obj.FILE_PERMISSION, 'write') && ~obj.IsTransient ...
+                    && ~isempty(obj.MetaData)
                 obj.MetaData.writeToFile()
             end
         end
@@ -229,21 +238,57 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         end
 
         function applyOptions(obj, optionArgs)
+            arrangementNames = {'DataDimensionArrangement', 'StackDimensionArrangement'};
             fieldNames = fieldnames(optionArgs);
             for i = 1:numel(fieldNames)
                 fieldName = fieldNames{i};
                 value = optionArgs.(fieldName);
-                if isprop(obj, fieldName)
+
+                % An arrangement that was not passed is empty. Assigning it
+                % would fail validation against the other arrangement.
+                isOmittedArrangement = any(strcmp(fieldName, arrangementNames)) ...
+                    && isempty(value);
+                if isprop(obj, fieldName) && ~isOmittedArrangement
                     obj.(fieldName) = value;
-                elseif isprop(obj, 'DataDimensionArrangement') ...
-                        && strcmp(fieldName, 'DataDimensionArrangement') ...
-                        && ~isempty(value)
-                    obj.DataDimensionArrangement = value;
-                elseif isprop(obj, 'StackDimensionArrangement') ...
-                        && strcmp(fieldName, 'StackDimensionArrangement') ...
-                        && ~isempty(value)
-                    obj.StackDimensionArrangement = value;
                 end
+            end
+        end
+
+        function restoreDataDimensionArrangement(obj)
+        %restoreDataDimensionArrangement Use the arrangement saved with the file.
+        %
+        %   An arrangement passed by the caller or assigned by the adapter
+        %   takes precedence. Without either, the arrangement in MetaData
+        %   is used, before setDefaultDataDimensionArrangement guesses one
+        %   from the data size.
+            savedArrangement = obj.MetaData.DimensionArrangement;
+            if isempty(obj.DataDimensionArrangement) && ~isempty(savedArrangement)
+                obj.DataDimensionArrangement = savedArrangement;
+            end
+        end
+
+        function resolveDimensionArrangements(obj)
+        %resolveDimensionArrangements Fill in missing arrangements and compare both.
+        %
+        %   DataSize must be assigned, because the default data arrangement
+        %   is guessed from it.
+            obj.setDefaultDataDimensionArrangement()
+            obj.setDefaultStackDimensionArrangement()
+            obj.assertArrangementsMatch()
+        end
+
+        function assertArrangementsMatch(obj)
+        %assertArrangementsMatch Require the same letters in both arrangements.
+        %
+        %   A StackDimensionArrangement from the caller is assigned before
+        %   the data arrangement is known, so it is compared here, when
+        %   both are resolved.
+            if ~strcmp(sort(obj.DataDimensionArrangement), sort(obj.StackDimensionArrangement))
+                error('IMAGESTACK:InvalidDimensionArrangement', ...
+                    ['The stack arrangement "%s" is not a permutation of the ', ...
+                    'data arrangement "%s". Pass a DataDimensionArrangement ', ...
+                    'if the data is stored in another arrangement.'], ...
+                    obj.StackDimensionArrangement, obj.DataDimensionArrangement)
             end
         end
 

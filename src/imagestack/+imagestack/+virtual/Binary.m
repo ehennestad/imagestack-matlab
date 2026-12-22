@@ -126,6 +126,9 @@ classdef Binary < imagestack.data.VirtualArray
             metadata = imagestack.metadata.StackMetadata(filePath);
             metadata.Size = arraySize;
             metadata.Class = arrayClass;
+            % StackMetadata reads a metadata file that exists at this path.
+            % An arrangement in it describes other data.
+            metadata.DimensionArrangement = '';
             metadata.writeToFile()
         end
     end
