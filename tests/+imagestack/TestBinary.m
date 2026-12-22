@@ -46,6 +46,19 @@ classdef TestBinary < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getFrameSet(2), data(:, :, 2))
         end
 
+        function testCreateAndReopenWithStringFilePath(testCase)
+            filePath = string(fullfile(testCase.TempFolder, 'stack.raw'));
+            data = reshape(uint16(1:60), [5, 4, 3]);
+
+            array = imagestack.virtual.Binary(filePath, size(data), "uint16");
+            array(:, :, :) = data;
+            delete(array)
+
+            reopened = imagestack.virtual.Binary(filePath);
+            cleanup = onCleanup(@() delete(reopened));
+            testCase.verifyEqual(reopened(:, :, :), data)
+        end
+
         function testReadFileWithTrailingSizeOfOne(testCase)
             filePath = fullfile(testCase.TempFolder, 'stack.raw');
             data = reshape(uint16(1:(4*5*3)), [4, 5, 3]);
