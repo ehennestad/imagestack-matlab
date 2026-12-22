@@ -54,6 +54,19 @@ classdef TestStackOrderIndexing < matlab.unittest.TestCase
             testCase.verifyEqual(array(double(':')), stackOrderData(double(':')))
         end
 
+        function testLinearIndexOutOfRangeNamesNumberOfElements(testCase)
+            array = createPermutedArray();
+
+            try
+                array(37);
+                testCase.verifyFail("An index beyond the last element must raise an error.")
+            catch exception
+                testCase.verifyEqual(exception.identifier, 'IMAGESTACK:LinearIndexOutOfRange')
+                testCase.verifySubstring(exception.message, '37')
+                testCase.verifySubstring(exception.message, '36')
+            end
+        end
+
         function testColonReturnsElementsInStackOrder(testCase)
             [array, stackOrderData] = createPermutedArray();
 
