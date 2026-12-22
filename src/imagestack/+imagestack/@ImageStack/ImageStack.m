@@ -50,6 +50,7 @@ classdef ImageStack < handle
         ComputedIntensityLimits = []
         StaticCacheData = []
         StaticCacheFrameIndices = []
+        StaticCacheDimensionOrder char = ''
     end
 
     methods
@@ -111,7 +112,11 @@ classdef ImageStack < handle
         end
 
         function value = get.HasStaticCache(obj)
-            value = ~isempty(obj.StaticCacheData);
+            % The dimension order can change through the backend handle,
+            % which does not run set.Data. Data cached in another order
+            % would be read along the wrong axes, so it does not count.
+            value = ~isempty(obj.StaticCacheData) ...
+                && strcmp(obj.StaticCacheDimensionOrder, obj.DimensionOrder);
         end
 
         function value = get.DataIntensityLimits(obj)
@@ -412,7 +417,9 @@ classdef ImageStack < handle
         %
         %   The cache holds one array and a new call replaces it. It is
         %   cleared when Data is replaced or written to through the stack:
-        %   by writeFrameSet, insertImage or stack.Data(...) = value.
+        %   by writeFrameSet, insertImage or stack.Data(...) = value. It
+        %   is not used while the stack has another dimension order than
+        %   when it was stored.
         %
         %   imData is in stack dimension order and holds every channel and
         %   plane, as getFrameSet(obj, frameIndices, 'extended') returns it.
@@ -426,13 +433,14 @@ classdef ImageStack < handle
 
             obj.StaticCacheData = imData;
             obj.StaticCacheFrameIndices = frameIndices;
+            obj.StaticCacheDimensionOrder = obj.DimensionOrder;
             obj.clearProjectionCache()
         end
 
         function byteSize = getCacheByteSize(obj)
             byteSize = 0;
 
-            if obj.HasStaticCache
+            if ~isempty(obj.StaticCacheData)
                 byteSize = byteSize + imagestack.data.abstract.ImageStackData.getImageDataByteSize( ...
                     size(obj.StaticCacheData), class(obj.StaticCacheData));
             end

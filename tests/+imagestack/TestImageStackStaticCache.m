@@ -58,6 +58,17 @@ classdef TestImageStackStaticCache < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getFrameSet('cache'), replacement)
         end
 
+        function testCacheIsNotReadInAnotherDimensionOrder(testCase)
+            stack = testCase.createVirtualStack([4, 4, 2, 5], "YXCT");
+            stack.addToStaticCache(9 * ones(4, 4, 2, 3, "uint8"), 1:3)
+
+            stack.Data.StackDimensionArrangement = 'YXTC';
+
+            testCase.verifyFalse(stack.HasStaticCache)
+            testCase.verifyEqual(stack.getFrameSet('cache'), stack.getFrameSet('all'))
+            testCase.verifyEqual(stack.getFrameSetSize('cache'), [4, 4, 5])
+        end
+
         function testCacheMustHoldEveryChannel(testCase)
             stack = testCase.createVirtualStack([4, 4, 2, 3], "YXCT");
             currentChannelData = stack.getFrameSet(1:2);
