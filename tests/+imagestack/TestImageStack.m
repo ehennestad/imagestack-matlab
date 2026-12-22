@@ -71,6 +71,36 @@ classdef TestImageStack < matlab.unittest.TestCase
             testCase.verifyEqual(size(frame), [5, 4])
             testCase.verifyEqual(frame, data(:, :, 2, 1))
         end
+
+        function testTextFrameIndexOtherThanKeywordIsRejected(testCase)
+            % The stack has 60 timepoints, so the character code of '3'
+            % (51) is a valid index.
+            data = repmat(reshape(uint8(1:60), 1, 1, 60), 5, 4);
+            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXT');
+
+            for frameInd = {'3', "3", '12', 'ALL', "", ["1", "2"]}
+                testCase.verifyError(@() stack.getFrameSet(frameInd{1}), ...
+                    'IMAGESTACK:InvalidFrameIndex')
+                testCase.verifyError(@() stack.getFrameSetSize(frameInd{1}), ...
+                    'IMAGESTACK:InvalidFrameIndex')
+                testCase.verifyError(@() stack.writeFrameSet(data(:, :, 1), frameInd{1}), ...
+                    'IMAGESTACK:InvalidFrameIndex')
+            end
+            testCase.verifyError(@() stack.writeFrameSet(data, 'cache'), ...
+                'IMAGESTACK:InvalidFrameIndex')
+        end
+
+        function testColonAndAllSelectEveryFrame(testCase)
+            data = reshape(uint8(1:60), [5, 4, 3]);
+            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXT');
+
+            for frameInd = {':', ":", 'all', "all"}
+                stack.writeFrameSet(data + 1, frameInd{1})
+                testCase.verifyEqual(stack.getFrameSet(frameInd{1}), data + 1)
+                testCase.verifyEqual(stack.getFrameSetSize(frameInd{1}), size(data))
+                stack.writeFrameSet(data)
+            end
+        end
     end
 end
 
