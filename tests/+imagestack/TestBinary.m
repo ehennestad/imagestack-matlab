@@ -84,5 +84,20 @@ classdef TestBinary < matlab.unittest.TestCase
             cleanup = onCleanup(@() delete(reopened));
             testCase.verifyEqual(reopened(:, :, :), data)
         end
+
+        function testClosingKeepsDataOfEveryClass(testCase)
+            % Closing a written file rewrites its first element.
+            for className = ["uint8", "int16", "uint64", "single", "double"]
+                filePath = fullfile(testCase.TempFolder, className + ".raw");
+                data = reshape(cast(101:160, className), [5, 4, 3]);
+                binaryArray = imagestack.virtual.Binary(char(filePath), size(data), char(className));
+                binaryArray(:, :, :) = data;
+                delete(binaryArray)
+
+                reopened = imagestack.virtual.Binary(char(filePath));
+                testCase.verifyEqual(reopened(:, :, :), data, className)
+                delete(reopened)
+            end
+        end
     end
 end

@@ -28,9 +28,9 @@ classdef Binary < imagestack.data.VirtualArray
         %
         %   Writing through a memory map does not update the modification
         %   time, so file synchronization services do not detect the
-        %   change. The first byte is rewritten with its own value. The
-        %   file is opened with 'r+', because 'a+' appends every write to
-        %   the end of the file.
+        %   change. The first element is rewritten with its own value.
+        %   The file is opened with 'r+', because 'a+' appends every write
+        %   to the end of the file.
             [fileId, errorMessage] = fopen(obj.FilePath, 'r+');
             if fileId == -1
                 error('IMAGESTACK:FileNotOpened', ...
@@ -39,11 +39,11 @@ classdef Binary < imagestack.data.VirtualArray
             end
             cleanup = onCleanup(@() fclose(fileId));
 
-            firstByte = fread(fileId, 1, 'uint8');
-            if ~isempty(firstByte)
-                frewind(fileId);
-                fwrite(fileId, firstByte, 'uint8');
-            end
+            % The value is taken from the memory map. On Windows, a read of
+            % the file is not guaranteed to return data that was written
+            % through a map that is still open.
+            firstElement = obj.MemMap.Data.ImageArray(1);
+            fwrite(fileId, firstElement, class(firstElement));
             obj.IsDirty = false;
         end
     end
