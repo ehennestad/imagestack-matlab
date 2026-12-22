@@ -6,7 +6,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
     end
 
     properties
-        FilePath char = ''
+        FilePath char = ''  % Absolute path of the data file
         UseDynamicCache logical = false
         DynamicCacheSize (1,1) double {mustBePositive, mustBeInteger} = 1000
         IsTransient logical = false
@@ -197,7 +197,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         end
 
         function assignFilePath(obj, filePath)
-            obj.FilePath = char(filePath);
+            obj.FilePath = imagestack.utility.absolutePath(filePath);
         end
 
         function initializeMetaData(obj)

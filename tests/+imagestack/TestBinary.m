@@ -185,6 +185,32 @@ classdef TestBinary < matlab.unittest.TestCase
             testCase.verifyEqual(readElements(fullfile(folders{2}, 'stack.raw')), data(:))
         end
 
+        function testClosingAfterFolderChangeKeepsOtherMetadata(testCase)
+            % Both folders hold a stack.raw with its own stack.yaml. The
+            % first file is opened by a relative path and closed from the
+            % second folder.
+            folders = fullfile(testCase.TempFolder, {'first', 'second'});
+            numTimepoints = [3, 6];
+            for i = 1:2
+                mkdir(folders{i})
+                array = imagestack.virtual.Binary(fullfile(folders{i}, 'stack.raw'), ...
+                    [5, 4, numTimepoints(i)], 'uint16', 'DataDimensionArrangement', 'YXT');
+                delete(array)
+            end
+
+            originalFolder = cd(folders{1});
+            restoreFolder = onCleanup(@() cd(originalFolder));
+            array = imagestack.virtual.Binary('stack.raw');
+            cd(folders{2})
+            delete(array)
+
+            for i = 1:2
+                array = imagestack.virtual.Binary(fullfile(folders{i}, 'stack.raw'));
+                testCase.verifyEqual(size(array), [5, 4, numTimepoints(i)])
+                delete(array)
+            end
+        end
+
         function testClosingKeepsFileThatReplacedTheMappedFile(testCase)
             testCase.assumeFalse(ispc, "Windows does not delete a mapped file.")
             filePath = fullfile(testCase.TempFolder, 'stack.raw');

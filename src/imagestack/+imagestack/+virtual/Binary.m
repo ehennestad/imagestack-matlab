@@ -32,9 +32,6 @@ classdef Binary < imagestack.data.VirtualArray
         %   The file is opened with 'r+', because 'a+' appends every write
         %   to the end of the file.
 
-            % The path of the memory map is absolute. FilePath can be
-            % relative, and then names another file once the current folder
-            % has changed.
             filePath = obj.MemMap.Filename;
             [fileId, errorMessage] = fopen(filePath, 'r+');
             if fileId == -1
@@ -59,7 +56,7 @@ classdef Binary < imagestack.data.VirtualArray
 
     methods (Access = protected)
         function assignFilePath(obj, filePath)
-            filePath = char(filePath);
+            filePath = imagestack.utility.absolutePath(filePath);
             if isfolder(filePath)
                 listing = dir(fullfile(filePath, '*.raw'));
                 if isempty(listing)
