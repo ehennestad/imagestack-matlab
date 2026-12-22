@@ -1,8 +1,8 @@
 classdef StackMetadata < handle
 %StackMetadata Metadata container for imagestack data.
 
-    properties (Access = protected)
-        Filename char = ''
+    properties (SetAccess = protected)
+        Filename char = ''  % Path of the metadata file
     end
 
     properties
