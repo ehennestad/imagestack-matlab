@@ -9,7 +9,6 @@ imagestack-matlab/
 ├── startup.m                                      # Adds the toolbox to the path for a session
 ├── src/imagestack/                                # Main toolbox source code
 │   ├── +imagestack/                               # MATLAB package namespace
-│   ├── resources/indexing/                        # ImageStackData base class per MATLAB release
 │   ├── Contents.m                                 # Toolbox contents listing
 │   └── gettingStarted.m                           # Getting started guide
 ├── tests/                                         # Unit tests and test utilities
@@ -27,9 +26,9 @@ imagestack-matlab/
 
 ### 1. Setting Up Development Environment
 
-Run `startup.m` from the repository root once per MATLAB session. It adds `src/imagestack` to the path, and the folder in `src/imagestack/resources/indexing` that defines `imagestack.data.abstract.ImageStackData` for the running release: `modern` (inherits `matlab.mixin.indexing.RedefinesParen`) on R2021b and later, `legacy` (overloads `subsref` and `subsasgn`) before R2021b.
+Development needs MATLAB R2021b or later. The base class of the stack data backends, `imagestack.data.abstract.ImageStackData`, inherits `matlab.mixin.indexing.RedefinesParen`, which R2021b introduced.
 
-`addpath(genpath('src/imagestack'))` is not enough. `genpath` skips folders named `resources`, and no stack data backend can be constructed without `ImageStackData`.
+Run `startup.m` from the repository root once per MATLAB session. It adds `src/imagestack` to the path.
 
 ```matlab
 % Add the toolbox to your MATLAB path
@@ -249,7 +248,7 @@ git push origin feature/new-functionality
 
 ## ⚠️ Important Notes
 
-- **MATLAB Version Compatibility**: Toolbox packaging using [MatBox](https://github.com/ehennestad/MatBox) requires R2023a+.
+- **MATLAB Version Compatibility**: The toolbox requires R2021b+. Packaging it using [MatBox](https://github.com/ehennestad/MatBox) requires R2023a+.
 
 - **Path Management**: Always use relative paths and the `imagestacktools.projectdir()` function
 - **Testing**: Run tests before committing changes

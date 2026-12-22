@@ -14,7 +14,7 @@ A class based data model representing image stacks in 5 dimensions
 A detailed description of your MATLAB toolbox. This can span multiple lines to provide users with enough information on what your toolbox offers and how it can be used.
 
 ## Requirements and installation
-It is recommended to use **MATLAB R2019b** or later.
+**MATLAB R2021b** or later is required.
 The following MathWorks products are required:
 - MATLAB
 
