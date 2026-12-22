@@ -771,11 +771,19 @@ classdef ImageStack < handle
         %selectionToSubscript Convert a channel or plane selection to a subscript.
         %
         %   A selection is a vector of indices or a colon. Indexing needs
-        %   the colon as a character, so a string ":" is converted.
-            if isstring(selection)
-                subscript = char(selection);
-            else
+        %   the colon as a character, so a string ":" is converted. Other
+        %   text is rejected, because indexing uses character codes: '3'
+        %   would select index 51.
+            isText = ischar(selection) || isstring(selection);
+
+            if ~isText
                 subscript = selection;
+            elseif isequal(string(selection), ":")
+                subscript = ':';
+            else
+                error('IMAGESTACK:InvalidSelection', ...
+                    ['CurrentChannel and CurrentPlane must be numeric indices ', ...
+                    'or '':''. Got the text "%s".'], strjoin(string(selection), ", "))
             end
         end
 
