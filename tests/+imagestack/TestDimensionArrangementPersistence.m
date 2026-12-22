@@ -134,6 +134,17 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
             testCase.verifyEqual(size(array), newDataSize)
         end
 
+        function testRejectedStackArrangementLeavesNoFiles(testCase)
+            % The data arrangement guessed for four dimensions is YXCT.
+            testCase.verifyError( ...
+                @() imagestack.virtual.Binary(testCase.FilePath, ...
+                testCase.DataSize, 'uint16', 'StackDimensionArrangement', 'YXZT'), ...
+                'IMAGESTACK:InvalidDimensionArrangement')
+
+            testCase.verifyFalse(isfile(testCase.FilePath))
+            testCase.verifyFalse(isfile(testCase.getMetadataFilePath()))
+        end
+
         function testFailedConstructionIsWarningFree(testCase)
             % The destructor runs for an object whose constructor failed.
             % An error in it surfaces as a warning.
@@ -152,9 +163,13 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
         end
 
         function arrangement = readSavedArrangement(testCase)
-            [folder, name] = fileparts(testCase.FilePath);
-            metadata = jsondecode(fileread(fullfile(folder, [name, '.yaml'])));
+            metadata = jsondecode(fileread(testCase.getMetadataFilePath()));
             arrangement = metadata.DimensionArrangement;
+        end
+
+        function filePath = getMetadataFilePath(testCase)
+            [folder, name] = fileparts(testCase.FilePath);
+            filePath = fullfile(folder, [name, '.yaml']);
         end
 
         function hasConstructionFailed = constructWithInvalidOption(testCase)

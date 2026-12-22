@@ -45,8 +45,12 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
                 fileReference = filePath;
             end
 
-            isNewFile = ~isfile(fileReference) && ~isempty(creationArgs.DataSize);
-            if isNewFile
+            if ~isfile(fileReference) && ~isempty(creationArgs.DataSize)
+                % createFile writes the data file and its metadata file,
+                % so arrangements that do not match are rejected before
+                % the call.
+                obj.DataSize = creationArgs.DataSize;
+                obj.resolveDimensionArrangements()
                 obj.createFile(fileReference, creationArgs.DataSize, ...
                     creationArgs.DataType)
             end
@@ -60,14 +64,8 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             assert(~isempty(obj.DataType), ...
                 'DataType should be set in getFileInfo or provided on creation.')
 
-            % A metadata file found next to a new data file describes a
-            % data file that no longer exists.
-            if ~isNewFile
-                obj.restoreDataDimensionArrangement()
-            end
-            obj.setDefaultDataDimensionArrangement()
-            obj.setDefaultStackDimensionArrangement()
-            obj.assertArrangementsMatch()
+            obj.restoreDataDimensionArrangement()
+            obj.resolveDimensionArrangements()
             obj.createMemoryMap()
             obj.updateMetadata()
 
@@ -267,6 +265,16 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             if isempty(obj.DataDimensionArrangement) && ~isempty(savedArrangement)
                 obj.DataDimensionArrangement = savedArrangement;
             end
+        end
+
+        function resolveDimensionArrangements(obj)
+        %resolveDimensionArrangements Fill in missing arrangements and compare both.
+        %
+        %   DataSize must be assigned, because the default data arrangement
+        %   is guessed from it.
+            obj.setDefaultDataDimensionArrangement()
+            obj.setDefaultStackDimensionArrangement()
+            obj.assertArrangementsMatch()
         end
 
         function assertArrangementsMatch(obj)
