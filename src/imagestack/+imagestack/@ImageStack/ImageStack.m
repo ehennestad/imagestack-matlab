@@ -12,8 +12,8 @@ classdef ImageStack < handle
     properties
         Name char = 'UNNAMED'
         Data
-        CurrentChannel = 1
-        CurrentPlane = 1
+        CurrentChannel {mustBeIndicesOrColon} = 1
+        CurrentPlane {mustBeIndicesOrColon} = 1
         ChunkLength double = inf
         ColorModel char = 'Grayscale'
         CustomColorModel = []
@@ -754,8 +754,6 @@ classdef ImageStack < handle
                 return
             end
 
-            % The selections are used as subscripts directly: a vector of
-            % indices and a colon are both valid subscripts.
             dimC = obj.getStackAxisNumber('C');
             if ~isempty(dimC)
                 subs{dimC} = obj.selectionToSubscript(obj.CurrentChannel);
@@ -771,19 +769,10 @@ classdef ImageStack < handle
         %selectionToSubscript Convert a channel or plane selection to a subscript.
         %
         %   A selection is a vector of indices or a colon. Indexing needs
-        %   the colon as a character, so a string ":" is converted. Other
-        %   text is rejected, because indexing uses character codes: '3'
-        %   would select index 51.
-            isText = ischar(selection) || isstring(selection);
-
-            if ~isText
-                subscript = selection;
-            elseif isequal(string(selection), ":")
-                subscript = ':';
-            else
-                error('IMAGESTACK:InvalidSelection', ...
-                    ['CurrentChannel and CurrentPlane must be numeric indices ', ...
-                    'or '':''. Got the text "%s".'], strjoin(string(selection), ", "))
+        %   the colon as a character, so a string ":" is converted.
+            subscript = selection;
+            if isstring(selection)
+                subscript = char(selection);
             end
         end
 
@@ -971,5 +960,18 @@ classdef ImageStack < handle
                         'Unsupported downsample method "%s".', method)
             end
         end
+    end
+end
+
+function mustBeIndicesOrColon(selection)
+%mustBeIndicesOrColon Validate a channel or plane selection.
+%
+%   Text other than a colon is rejected, because indexing uses character
+%   codes: '3' would select index 51.
+    isText = ischar(selection) || isstring(selection);
+    if isText && ~isequal(string(selection), ":")
+        error('IMAGESTACK:InvalidSelection', ...
+            'The selection must be numeric indices or '':''. Got the text "%s".', ...
+            strjoin(string(selection), ", "))
     end
 end

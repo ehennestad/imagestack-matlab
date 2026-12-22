@@ -45,20 +45,21 @@ classdef TestImageStack < matlab.unittest.TestCase
         function testTextSelectionOtherThanColonIsRejected(testCase)
             % double('3') is 51, a valid plane and channel of this data.
             data = zeros(2, 2, 60, 3, "uint16");
-            planeStack = imagestack.ImageStack(data, DataDimensionArrangement='YXZT');
-            channelStack = imagestack.ImageStack(data, DataDimensionArrangement='YXCT');
+            stack = imagestack.ImageStack(data, DataDimensionArrangement='YXZT');
 
-            planeStack.CurrentPlane = "3";
-            testCase.verifyError(@() planeStack.getFrameSet(1), ...
+            for selection = {"3", '3', "all"}
+                testCase.verifyError(@() setSelection(stack, "CurrentPlane", selection{1}), ...
+                    "IMAGESTACK:InvalidSelection")
+                testCase.verifyError(@() setSelection(stack, "CurrentChannel", selection{1}), ...
+                    "IMAGESTACK:InvalidSelection")
+            end
+            testCase.verifyError( ...
+                @() imagestack.ImageStack(data, DataDimensionArrangement='YXZT', CurrentPlane="all"), ...
                 "IMAGESTACK:InvalidSelection")
 
-            planeStack.CurrentPlane = '3';
-            testCase.verifyError(@() planeStack.getFrameSet(1), ...
-                "IMAGESTACK:InvalidSelection")
-
-            channelStack.CurrentChannel = "3";
-            testCase.verifyError(@() channelStack.getFrameSet(1), ...
-                "IMAGESTACK:InvalidSelection")
+            % A rejected selection leaves the previous one in place.
+            testCase.verifyEqual(stack.CurrentPlane, 1)
+            testCase.verifyEqual(stack.CurrentChannel, 1)
         end
 
         function testGetFrameSetUsesCurrentSelections(testCase)
@@ -71,4 +72,8 @@ classdef TestImageStack < matlab.unittest.TestCase
             testCase.verifyEqual(frame, data(:, :, 2, 1))
         end
     end
+end
+
+function setSelection(stack, propertyName, selection)
+stack.(propertyName) = selection;
 end
