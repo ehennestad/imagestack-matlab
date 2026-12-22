@@ -51,6 +51,10 @@ breaks this. A backend that adds a dimension assigns
 `MatlabArray.insertImageData` does when a single image becomes a `YXT`
 stack.
 
+`VirtualArray` applies the same rule to the arrangement saved in the
+metadata file. The error then names that file, and passing
+`DataDimensionArrangement` once replaces the saved arrangement.
+
 ### `imagestack.data.VirtualArray`
 
 `VirtualArray` extends `ImageStackData` for file-backed storage.

@@ -161,6 +161,30 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
             testCase.verifyEqual(reopened.DataDimensionArrangement, 'YXTZ')
         end
 
+        function testShortSavedArrangementNamesMetadataFile(testCase)
+            array = testCase.createArray();
+            delete(array)
+            testCase.replaceSavedArrangement('YXT')
+
+            try
+                imagestack.virtual.Binary(testCase.FilePath);
+                testCase.verifyFail("A saved arrangement that is too short must raise an error.")
+            catch exception
+                testCase.verifyEqual(exception.identifier, ...
+                    'IMAGESTACK:InvalidDimensionArrangement')
+                testCase.verifySubstring(exception.message, testCase.getMetadataFilePath())
+                testCase.verifySubstring(exception.message, 'DataDimensionArrangement')
+            end
+
+            % Passing the arrangement once replaces the saved one.
+            array = imagestack.virtual.Binary(testCase.FilePath, ...
+                "DataDimensionArrangement", 'YXTZ');
+            delete(array)
+            reopened = imagestack.virtual.Binary(testCase.FilePath);
+            cleanup = onCleanup(@() delete(reopened));
+            testCase.verifyEqual(reopened.DataDimensionArrangement, 'YXTZ')
+        end
+
         function testRejectedCreationLeavesNoFiles(testCase)
             testCase.verifyError( ...
                 @() imagestack.virtual.Binary(testCase.FilePath, [2, 3, 4, 5], ...
@@ -191,6 +215,12 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
         function arrangement = readSavedArrangement(testCase)
             metadata = jsondecode(fileread(testCase.getMetadataFilePath()));
             arrangement = metadata.DimensionArrangement;
+        end
+
+        function replaceSavedArrangement(testCase, arrangement)
+            metadata = imagestack.metadata.StackMetadata(testCase.FilePath);
+            metadata.DimensionArrangement = arrangement;
+            metadata.writeToFile()
         end
 
         function filePath = getMetadataFilePath(testCase)

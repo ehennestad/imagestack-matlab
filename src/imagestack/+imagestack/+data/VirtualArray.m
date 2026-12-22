@@ -290,8 +290,20 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         %   takes precedence. Without either, the arrangement in MetaData
         %   is used, before setDefaultDataDimensionArrangement guesses one
         %   from the data size.
+        %
+        %   A saved arrangement that does not describe the data size raises
+        %   an error with the path of the metadata file, because the caller
+        %   did not pass that arrangement.
             savedArrangement = obj.MetaData.DimensionArrangement;
             if isempty(obj.DataDimensionArrangement) && ~isempty(savedArrangement)
+                try
+                    obj.assertArrangementDescribesSize(savedArrangement, obj.DataSize)
+                catch exception
+                    error(exception.identifier, ...
+                        ['%s This arrangement was read from the metadata file ', ...
+                        '"%s". Pass the correct DataDimensionArrangement once ', ...
+                        'to replace it.'], exception.message, obj.MetaData.Filename)
+                end
                 obj.DataDimensionArrangement = savedArrangement;
             end
         end
