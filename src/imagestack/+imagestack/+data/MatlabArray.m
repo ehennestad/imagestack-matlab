@@ -66,8 +66,9 @@ classdef MatlabArray < imagestack.data.abstract.ImageStackData
                     obj.DataDimensionArrangement)
             end
 
-            % cat converts its inputs to one class, which would change the
-            % class of the timepoints that the array already holds.
+            % cat converts its inputs to one class. That can change the class
+            % of the timepoints that the array already holds (uint16 into
+            % double), or round and saturate the image (single into uint16).
             if ~strcmp(class(imageData), class(obj.DataArray))
                 error("IMAGESTACK:InsertClassMismatch", ...
                     "Image data of class %s cannot be inserted into data of class %s. " + ...
