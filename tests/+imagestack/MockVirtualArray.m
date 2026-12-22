@@ -45,7 +45,8 @@ classdef MockVirtualArray < imagestack.data.VirtualArray
             ImageArray = zeros(dataSize, dataType); %#ok<NASGU>
             save(filePath, 'ImageArray', '-v7.3')
 
-            metadata = imagestack.metadata.StackMetadata(filePath);
+            metadata = imagestack.metadata.StackMetadata();
+            metadata.assignFilepath(filePath)
             metadata.Size = dataSize;
             metadata.Class = dataType;
             metadata.writeToFile()

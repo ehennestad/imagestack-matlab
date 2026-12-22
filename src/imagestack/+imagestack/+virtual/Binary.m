@@ -123,12 +123,13 @@ classdef Binary < imagestack.data.VirtualArray
                 fwrite(fileId, 0, 'uint8', bytes-1);
             end
 
-            metadata = imagestack.metadata.StackMetadata(filePath);
+            % StackMetadata(filePath) reads a metadata file that exists at
+            % this path, and such a file describes other data. Assigning the
+            % path afterwards starts from the default values.
+            metadata = imagestack.metadata.StackMetadata();
+            metadata.assignFilepath(filePath)
             metadata.Size = arraySize;
             metadata.Class = arrayClass;
-            % StackMetadata reads a metadata file that exists at this path.
-            % An arrangement in it describes other data.
-            metadata.DimensionArrangement = '';
             metadata.writeToFile()
         end
     end
