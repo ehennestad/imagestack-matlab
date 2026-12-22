@@ -66,6 +66,28 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
             testCase.verifyEqual(testCase.readSavedArrangement(), 'YXZT')
         end
 
+        function testReopenAcceptsStackArrangementOfSavedDimensions(testCase)
+            array = testCase.createArray();
+            delete(array)
+
+            reopened = imagestack.virtual.Binary(testCase.FilePath, ...
+                'StackDimensionArrangement', 'YXTZ');
+            cleanup = onCleanup(@() delete(reopened));
+
+            testCase.verifyEqual(size(reopened(:, :, :, :)), testCase.DataSize)
+        end
+
+        function testReopenRejectsStackArrangementOfOtherDimensions(testCase)
+            array = testCase.createArray();
+            delete(array)
+
+            testCase.verifyError( ...
+                @() imagestack.virtual.Binary(testCase.FilePath, ...
+                    'StackDimensionArrangement', 'YXCT'), ...
+                'IMAGESTACK:InvalidDimensionArrangement')
+            testCase.verifyEqual(testCase.readSavedArrangement(), 'YXTZ')
+        end
+
         function testImageStackReopenRestoresSavedArrangement(testCase)
             array = testCase.createArray();
             delete(array)

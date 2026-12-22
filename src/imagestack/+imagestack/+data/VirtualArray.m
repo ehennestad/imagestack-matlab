@@ -67,6 +67,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             end
             obj.setDefaultDataDimensionArrangement()
             obj.setDefaultStackDimensionArrangement()
+            obj.assertArrangementsMatch()
             obj.createMemoryMap()
             obj.updateMetadata()
 
@@ -265,6 +266,21 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             savedArrangement = obj.MetaData.DimensionArrangement;
             if isempty(obj.DataDimensionArrangement) && ~isempty(savedArrangement)
                 obj.DataDimensionArrangement = savedArrangement;
+            end
+        end
+
+        function assertArrangementsMatch(obj)
+        %assertArrangementsMatch Require the same letters in both arrangements.
+        %
+        %   A StackDimensionArrangement from the caller is assigned before
+        %   the data arrangement is known, so it is compared here, when
+        %   both are resolved.
+            if ~strcmp(sort(obj.DataDimensionArrangement), sort(obj.StackDimensionArrangement))
+                error('IMAGESTACK:InvalidDimensionArrangement', ...
+                    ['The stack arrangement "%s" is not a permutation of the ', ...
+                    'data arrangement "%s". Pass a DataDimensionArrangement ', ...
+                    'if the data is stored in another arrangement.'], ...
+                    obj.StackDimensionArrangement, obj.DataDimensionArrangement)
             end
         end
 
