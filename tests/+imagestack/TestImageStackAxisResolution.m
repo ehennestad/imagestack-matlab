@@ -195,6 +195,18 @@ classdef TestImageStackAxisResolution < matlab.unittest.TestCase
             testCase.verifyError(@() stack.getProjection('max', 'all', 'Z'), ...
                 'IMAGESTACK:UnknownDimension')
         end
+
+        function testDownsampleTRejectsStackWithoutTime(testCase)
+            singleImage = imagestack.ImageStack(zeros(5, 4, "uint8"), ...
+                "DataDimensionArrangement", "YX");
+            planeStack = imagestack.ImageStack(zeros(5, 4, 6, "uint8"), ...
+                "DataDimensionArrangement", "YXZ");
+
+            testCase.verifyError(@() singleImage.downsampleT(1), ...
+                "IMAGESTACK:NoTimeDimension")
+            testCase.verifyError(@() planeStack.downsampleT(1), ...
+                "IMAGESTACK:NoTimeDimension")
+        end
     end
 end
 

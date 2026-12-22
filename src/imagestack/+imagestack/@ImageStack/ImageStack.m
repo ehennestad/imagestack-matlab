@@ -406,6 +406,13 @@ classdef ImageStack < handle
                 method = 'mean';
             end
 
+            if ~contains(obj.DimensionOrder, 'T')
+                error('IMAGESTACK:NoTimeDimension', ...
+                    ['downsampleT combines timepoints, and the stack has no ', ...
+                    'time dimension. The stack dimensions are %s.'], ...
+                    obj.DimensionOrder)
+            end
+
             if n < 1 || mod(n, 1) ~= 0
                 error('IMAGESTACK:InvalidDownsampleFactor', ...
                     'Downsample factor must be a positive integer.')
