@@ -31,6 +31,8 @@ Run `startup.m` from the repository root once per MATLAB session. It adds `src/i
 
 `addpath(genpath('src/imagestack'))` is not enough. `genpath` skips folders named `resources`, and no stack data backend can be constructed without `ImageStackData`.
 
+An installed toolbox (`.mltbx`) does not run `startup.m`. Its path is fixed when it is packaged: `tools/tasks/packageToolbox.m` adds the folders listed by `imagestacktools.listPackagePathFolders`, with the `modern` folder. The package therefore needs R2021b or later.
+
 ```matlab
 % Add the toolbox to your MATLAB path
 run('path/to/imagestack-matlab/startup.m')
