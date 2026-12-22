@@ -113,6 +113,74 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getMovingWindowFrameIndices(10, 5), 6:10)
         end
 
+        function testGetMovingWindowFrameIndicesEvenWindow(testCase)
+            stack = testCase.createXYTStack(10);
+
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(1, 4), 1:4)
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(5, 4), 3:6)
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(10, 4), 7:10)
+        end
+
+        function testGetMovingWindowFrameIndicesWindowLengthOfIntegerClass(testCase)
+            % Division of an integer class rounds, which would move the
+            % window of an odd length off its center.
+            stack = testCase.createXYTStack(20);
+
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(10, uint8(5)), 8:12)
+        end
+
+        function testGetMovingWindowFrameIndicesFrameNumOfIntegerClass(testCase)
+            % Integer arithmetic saturates at the largest value of the class,
+            % which would cut off a window that reaches beyond it.
+            stack = testCase.createXYTStack(300);
+
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(uint8(254), 5), 252:256)
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(uint8(255), 5), 253:257)
+        end
+
+        function testGetMovingWindowFrameIndicesHasRequestedLength(testCase)
+            numTimepoints = 10;
+            stack = testCase.createXYTStack(numTimepoints);
+
+            for windowLength = 1:numTimepoints
+                for frameNum = 1:numTimepoints
+                    indices = stack.getMovingWindowFrameIndices(frameNum, windowLength);
+                    diagnostic = sprintf("frameNum %d, windowLength %d", ...
+                        frameNum, windowLength);
+
+                    testCase.verifyEqual(indices, indices(1):(indices(1)+windowLength-1), diagnostic)
+                    testCase.verifyTrue(ismember(frameNum, indices), diagnostic)
+                    testCase.verifyGreaterThanOrEqual(indices(1), 1, diagnostic)
+                    testCase.verifyLessThanOrEqual(indices(end), numTimepoints, diagnostic)
+                end
+            end
+        end
+
+        function testGetMovingWindowFrameIndicesWindowLongerThanStack(testCase)
+            stack = testCase.createXYTStack(3);
+
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(2, 5), 1:3)
+        end
+
+        function testGetMovingWindowFrameIndicesRequiresOneFrameNum(testCase)
+            % An empty window would be read as all frames by getFrameSet.
+            stack = testCase.createXYTStack(20);
+
+            testCase.verifyError(@() stack.getMovingWindowFrameIndices([], 5), ...
+                "MATLAB:validation:IncompatibleSize")
+            testCase.verifyError(@() stack.getMovingWindowFrameIndices([8, 12], 5), ...
+                "MATLAB:validation:IncompatibleSize")
+        end
+
+        function testGetMovingWindowFrameIndicesRejectsInvalidWindowLength(testCase)
+            stack = testCase.createXYTStack(10);
+
+            testCase.verifyError(@() stack.getMovingWindowFrameIndices(5, 0), ...
+                "MATLAB:validators:mustBePositive")
+            testCase.verifyError(@() stack.getMovingWindowFrameIndices(5, 2.5), ...
+                "MATLAB:validators:mustBeInteger")
+        end
+
         function testGetDimensionNumberReturnsExpectedAxis(testCase)
             data = reshape(uint16(1:(5*4*2*3*6)), [5, 4, 2, 3, 6]);
             stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXCZT');
