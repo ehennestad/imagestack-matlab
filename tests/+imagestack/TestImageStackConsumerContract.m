@@ -129,6 +129,15 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             testCase.verifyEqual(stack.getMovingWindowFrameIndices(10, uint8(5)), 8:12)
         end
 
+        function testGetMovingWindowFrameIndicesFrameNumOfIntegerClass(testCase)
+            % Integer arithmetic saturates at the largest value of the class,
+            % which would cut off a window that reaches beyond it.
+            stack = testCase.createXYTStack(300);
+
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(uint8(254), 5), 252:256)
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(uint8(255), 5), 253:257)
+        end
+
         function testGetMovingWindowFrameIndicesHasRequestedLength(testCase)
             numTimepoints = 10;
             stack = testCase.createXYTStack(numTimepoints);
