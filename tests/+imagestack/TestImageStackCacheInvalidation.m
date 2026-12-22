@@ -26,6 +26,33 @@ classdef TestImageStackCacheInvalidation < matlab.unittest.TestCase
             testCase.verifyFalse(stack.HasStaticCache)
         end
 
+        function testAssignedLimitsAreKeptWhenDataChanges(testCase)
+            stack = createStack(1);
+            stack.DataIntensityLimits = [0, 50];
+
+            stack.Data(:, :, 1) = 200 * ones(4, 4, "uint8");
+            testCase.verifyEqual(stack.getDataIntensityLimits(), [0, 50])
+
+            stack.writeFrameSet(200 * ones(4, 4, "uint8"), 2)
+            testCase.verifyEqual(stack.getDataIntensityLimits(), [0, 50])
+
+            stack.insertImage(200 * ones(4, 4, "uint8"), 1)
+            testCase.verifyEqual(stack.getDataIntensityLimits(), [0, 50])
+
+            % Without an assigned value the limits follow the data again.
+            stack.DataIntensityLimits = [];
+            testCase.verifyEqual(stack.getDataIntensityLimits(), [1, 200])
+        end
+
+        function testComputedLimitsAreReadableAsProperty(testCase)
+            stack = createStack(1);
+            testCase.verifyEmpty(stack.DataIntensityLimits)
+
+            stack.getDataIntensityLimits();
+
+            testCase.verifyEqual(stack.DataIntensityLimits, [1, 1])
+        end
+
         function testReplacingDataClearsStaticCache(testCase)
             stack = createStack(1);
             stack.addToStaticCache(stack.getFrameSet(1:2), 1:2)
