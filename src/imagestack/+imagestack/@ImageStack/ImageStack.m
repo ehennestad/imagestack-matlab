@@ -17,7 +17,6 @@ classdef ImageStack < handle
         ChunkLength double = inf
         ColorModel char = 'Grayscale'
         CustomColorModel = []
-        DataIntensityLimits = []
     end
 
     properties (Dependent)
@@ -28,6 +27,10 @@ classdef ImageStack < handle
         DynamicCacheEnabled
         IsVirtual
         HasStaticCache
+
+        % Limits assigned by the user, or else the limits that
+        % getDataIntensityLimits computed. Assign [] to compute them again.
+        DataIntensityLimits
     end
 
     properties (Dependent, SetAccess = private)
@@ -43,6 +46,8 @@ classdef ImageStack < handle
 
     properties (Access = private)
         ProjectionCache struct = struct()
+        AssignedIntensityLimits = []
+        ComputedIntensityLimits = []
         StaticCacheData = []
         StaticCacheFrameIndices = []
     end
@@ -55,6 +60,26 @@ classdef ImageStack < handle
             obj.Name = stackOptions.Name;
             obj.CurrentChannel = stackOptions.CurrentChannel;
             obj.CurrentPlane = stackOptions.CurrentPlane;
+        end
+
+        function set.Data(obj, newValue)
+            if ~isa(newValue, 'imagestack.data.abstract.ImageStackData')
+                error('IMAGESTACK:InvalidData', ...
+                    ['Data must be an ImageStackData object, for example ', ...
+                    'imagestack.data.MatlabArray. Got a value of class %s.'], ...
+                    class(newValue))
+            end
+            obj.Data = newValue;
+
+            % Projections, computed intensity limits and the static cache
+            % describe the previous data. MATLAB assigns the backend back to this
+            % property after a paren-indexed write such as
+            % stack.Data(:, :, 1) = imageData, so those writes clear them
+            % too. No other write does: a change made on the backend
+            % handle itself (through a separate reference,
+            % stack.Data.<property> = value, or a backend method) is not
+            % seen here.
+            obj.clearDerivedCaches()
         end
 
         function value = get.MetaData(obj)
@@ -87,6 +112,19 @@ classdef ImageStack < handle
 
         function value = get.HasStaticCache(obj)
             value = ~isempty(obj.StaticCacheData);
+        end
+
+        function value = get.DataIntensityLimits(obj)
+            if ~isempty(obj.AssignedIntensityLimits)
+                value = obj.AssignedIntensityLimits;
+            else
+                value = obj.ComputedIntensityLimits;
+            end
+        end
+
+        function set.DataIntensityLimits(obj, newValue)
+            obj.AssignedIntensityLimits = newValue;
+            obj.ComputedIntensityLimits = [];
         end
 
         function set.DynamicCacheEnabled(obj, newValue)
@@ -198,7 +236,6 @@ classdef ImageStack < handle
 
             obj.validateWriteFrameSetInput(imageArray, subs)
             obj.Data(subs{:}) = imageArray;
-            obj.clearDerivedCaches()
         end
 
         function data = getChunk(obj, chunkIndex, chunkLength, dim)
@@ -350,7 +387,7 @@ classdef ImageStack < handle
                 end
             end
 
-            obj.DataIntensityLimits = limits;
+            obj.ComputedIntensityLimits = limits;
         end
 
         function sampleRate = getSampleRate(obj)
@@ -774,8 +811,13 @@ classdef ImageStack < handle
         end
 
         function clearDerivedCaches(obj)
+        %clearDerivedCaches Drop everything computed or copied from Data.
+        %
+        %   Intensity limits assigned by the user are a setting and are kept.
             obj.clearProjectionCache()
-            obj.DataIntensityLimits = [];
+            obj.ComputedIntensityLimits = [];
+            obj.StaticCacheData = [];
+            obj.StaticCacheFrameIndices = [];
         end
 
         function clearProjectionCache(obj)
