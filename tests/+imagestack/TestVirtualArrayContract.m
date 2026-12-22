@@ -71,6 +71,16 @@ classdef TestVirtualArrayContract < matlab.unittest.TestCase
             testCase.verifyEqual(block2, data(:, :, :, [2, 4]))
         end
 
+        function testSizeIsScalarBeforeDataSizeIsAssigned(testCase)
+            % The constructor returns early for an empty file path, in the
+            % state where it assigns the options of a real file.
+            array = imagestack.MockVirtualArray('');
+            array.IsTransient = true; % There is no metadata file to write
+
+            testCase.verifyEmpty(array.DataSize)
+            testCase.verifyEqual(size(array), [1, 1])
+        end
+
         function testMetadataIsWrittenForWritableVirtualArray(testCase)
             filePath = fullfile(testCase.TempFolder, 'stack.mock');
             array = imagestack.MockVirtualArray(filePath, [5, 4, 3], 'uint16');

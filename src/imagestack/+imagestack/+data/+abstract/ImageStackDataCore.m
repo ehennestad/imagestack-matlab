@@ -38,7 +38,12 @@ classdef ImageStackDataCore < handle
     end
 
     properties (SetAccess = private)
-        StackSize                       % Length of each dimension according to the stack-centric dimension ordering
+        % Length of each dimension according to the stack-centric dimension
+        % ordering. The size of a scalar object applies until the data size
+        % and both dimension arrangements are set: functions such as isprop
+        % read size(obj), and isprop returns false in R2021a for an object
+        % of empty size.
+        StackSize = [1, 1]
     end
     
     properties (GetAccess = protected, SetAccess = private)
