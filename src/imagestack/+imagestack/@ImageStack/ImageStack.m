@@ -291,7 +291,11 @@ classdef ImageStack < handle
             end
 
             subs = obj.buildAccessSubs(frameInd, mode);
-            dataSize = obj.getIndexedDataSize(size(obj.Data), subs);
+
+            % size(obj.Data) reports a dimension of length 0 as 1, so the
+            % lengths are looked up per dimension.
+            stackSize = arrayfun(@(letter) obj.getDimensionLength(letter), obj.DimensionOrder);
+            dataSize = obj.getIndexedDataSize(stackSize, subs);
         end
 
         function projectionImage = getFullProjection(obj, projectionName)

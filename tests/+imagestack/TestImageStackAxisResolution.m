@@ -52,6 +52,24 @@ classdef TestImageStackAxisResolution < matlab.unittest.TestCase
             testCase.verifyEqual(stack.NumFrames, 0)
         end
 
+        function testFrameSetSizeOfEmptyAndSingletonDimensions(testCase)
+            % Each size is checked against the array that getFrameSet returns.
+            dataSizes = {[5, 4, 0], [5, 4, 2, 0], [5, 4, 0, 1], [5, 4, 1, 3], [5, 4, 2, 1], [5, 4]};
+            arrangements = ["YXT", "YXCT", "YXTC", "YXCT", "YXCT", "YX"];
+
+            for i = 1:numel(dataSizes)
+                stack = imagestack.ImageStack(zeros(dataSizes{i}, "uint8"), ...
+                    "DataDimensionArrangement", char(arrangements(i)));
+
+                for mode = ["standard", "extended"]
+                    testCase.verifyEqual(stack.getFrameSetSize("all", mode), ...
+                        size(stack.getFrameSet("all", mode)), ...
+                        sprintf("%s data of size %s, %s mode", arrangements(i), ...
+                        mat2str(dataSizes{i}), mode))
+                end
+            end
+        end
+
         function testSingleImageAcceptsOnlyIndexOne(testCase)
             imageData = reshape(uint8(1:20), [5, 4]);
             stack = imagestack.ImageStack(imageData, 'DataDimensionArrangement', 'YX');
