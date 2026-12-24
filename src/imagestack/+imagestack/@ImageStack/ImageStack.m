@@ -982,12 +982,12 @@ function frameInd = resolveFrameIndText(frameInd, keywords)
         return
     end
 
-    text = string(frameInd);
+    indexText = string(frameInd);
     acceptedText = [":", keywords];
-    if ~(isscalar(text) && ismember(text, acceptedText))
+    if ~(isscalar(indexText) && ismember(indexText, acceptedText))
         error('IMAGESTACK:InvalidFrameIndex', ...
             'The frame index must be numeric or logical, or one of: %s. Got the text "%s".', ...
-            strjoin("'" + acceptedText + "'", ", "), strjoin(text, ", "))
+            strjoin("'" + acceptedText + "'", ", "), strjoin(indexText, ", "))
     end
     frameInd = ':';
 end
