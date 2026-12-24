@@ -3,9 +3,10 @@ classdef MultiResolutionStack < handle
 %
 %   Each scale is read from the source stack once and kept in memory. The
 %   stored scales are dropped when the source stack is written, gets other
-%   data, or has another channel, plane or dimension order selected. A
-%   change of the data made on the backend handle itself (stack.Data), by a
-%   backend method or through another reference to it, is not seen.
+%   data, or has another channel, plane, stack dimension order or data
+%   dimension order. A change of the data made on the backend handle itself
+%   (stack.Data), by a backend method or through another reference to it,
+%   is not seen.
 
     properties (SetAccess = private)
         SourceStack imagestack.ImageStack
@@ -75,7 +76,8 @@ classdef MultiResolutionStack < handle
                 'DataRevision', stack.DataRevision, ...
                 'CurrentChannel', mat2str(stack.CurrentChannel), ...
                 'CurrentPlane', mat2str(stack.CurrentPlane), ...
-                'DimensionOrder', stack.DimensionOrder);
+                'DimensionOrder', stack.DimensionOrder, ...
+                'DataDimensionOrder', stack.DataDimensionOrder);
 
             if ~isequal(stackState, obj.CachedStackState)
                 obj.PyramidCache = struct();

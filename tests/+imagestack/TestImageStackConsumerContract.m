@@ -365,7 +365,7 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 3, 1))
 
             stack.Data = imagestack.data.MatlabArray(data + 1000, ...
-                DataDimensionArrangement='YXCZT');
+                'DataDimensionArrangement', 'YXCZT');
             testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 3, 1) + 1000)
         end
 
@@ -377,6 +377,18 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             stack.Data.StackDimensionArrangement = 'XYT';
 
             testCase.verifyEqual(multiresStack.getFrameSet(1), imageInYX.')
+        end
+
+        function testMultiResolutionFollowsDataDimensionOrder(testCase)
+            data = reshape(uint16(1:60), [5, 4, 3]);
+            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXT');
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+            multiresStack.getFrameSet(1);
+
+            % Exchanging two letters keeps the dimension order of the stack.
+            stack.Data.DataDimensionArrangement = 'XYT';
+
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 1).')
         end
 
         function testMultiResolutionTellsColonFromPlane58(testCase)
