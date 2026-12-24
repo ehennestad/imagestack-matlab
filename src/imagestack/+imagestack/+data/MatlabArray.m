@@ -142,11 +142,9 @@ classdef MatlabArray < imagestack.data.abstract.ImageStackData
         end
 
         function setData(obj, subs, data)
-            if all(cellfun(@(s) ischar(s) && isequal(s, ':'), subs))
-                obj.DataArray = data;
-            else
-                obj.DataArray(subs{:}) = data;
-            end
+            % Indexed assignment converts data to the class of DataArray,
+            % also when every subscript is a colon.
+            obj.DataArray(subs{:}) = data;
         end
 
         function data = getLinearizedData(obj)
