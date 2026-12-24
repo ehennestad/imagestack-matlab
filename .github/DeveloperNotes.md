@@ -177,12 +177,13 @@ Todo
 **Requirements**: MATLAB R2023a or later for toolbox packaging
 
 ```matlab
-% Package the toolbox
 addpath(genpath("tools"))
-packageToolbox()
 
-% Install locally for testing
+% MatBox does the packaging
 imagestacktools.installMatBox()
+
+% Package the toolbox
+packageToolbox()
 ```
 
 An installed toolbox (`.mltbx`) does not run `startup.m`. Its path is fixed when it is packaged: `tools/tasks/packageToolbox.m` adds the folders listed by `imagestacktools.listPackagePathFolders`, with the `modern` folder. The package therefore needs R2021b or later.
