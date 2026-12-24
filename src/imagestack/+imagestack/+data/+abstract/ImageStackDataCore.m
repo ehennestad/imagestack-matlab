@@ -204,13 +204,14 @@ classdef ImageStackDataCore < handle
                         'index. Use one subscript per dimension (%d) to read ', ...
                         'several elements.'], ndims(obj))
                 end
-                numElements = prod(size(obj)); %#ok<PSIZE> numel counts objects
+                stackSize = size(obj);
+                numElements = prod(stackSize);
                 if linearIndex > numElements
                     error('IMAGESTACK:LinearIndexOutOfRange', ...
                         'Linear index %d exceeds the number of elements (%d).', ...
                         linearIndex, numElements)
                 end
-                [elementSubs{1:ndims(obj)}] = ind2sub(size(obj), linearIndex);
+                [elementSubs{1:ndims(obj)}] = ind2sub(stackSize, linearIndex);
                 dataSubs = obj.rearrangeSubs(elementSubs);
             else
                 error('IMAGESTACK:InvalidIndexing', ...
