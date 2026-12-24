@@ -2,8 +2,10 @@ function pathFolders = listPackagePathFolders()
 %listPackagePathFolders List the folders that the installed toolbox adds to the path.
 %
 %   pathFolders = imagestacktools.listPackagePathFolders() returns the
-%   absolute paths of src, its subfolders and the folder that defines the
-%   modern variant of imagestack.data.abstract.ImageStackData.
+%   absolute paths of the folders that genpath returns for src, and of the
+%   folder that defines the modern variant of
+%   imagestack.data.abstract.ImageStackData. genpath leaves out namespace,
+%   class, private and resources folders.
 %
 %   An installed toolbox has the same path on every MATLAB release, so it
 %   can hold one variant only. The modern variant needs R2021b, which is the

@@ -16,6 +16,7 @@ imagestack-matlab/
 │   ├── +imagestack/                               # Namespace for unit tests and test utilites
 ├── tools/                                         # Development and build tools
 │   ├── +imagestacktools/                          # Toolbox utilities
+│   ├── tasks/                                     # Functions that package and test the toolbox
 │   └── MLToolboxInfo.json                         # Toolbox metadata
 └── docs/                                          # Documentation
     ├── buildDocs.m                                # Documentation builder
@@ -30,8 +31,6 @@ imagestack-matlab/
 Run `startup.m` from the repository root once per MATLAB session. It adds `src/imagestack` to the path, and the folder in `src/imagestack/resources/indexing` that defines `imagestack.data.abstract.ImageStackData` for the running release: `modern` (inherits `matlab.mixin.indexing.RedefinesParen`) on R2021b and later, `legacy` (overloads `subsref` and `subsasgn`) before R2021b.
 
 `addpath(genpath('src/imagestack'))` is not enough. `genpath` skips folders named `resources`, and no stack data backend can be constructed without `ImageStackData`.
-
-An installed toolbox (`.mltbx`) does not run `startup.m`. Its path is fixed when it is packaged: `tools/tasks/packageToolbox.m` adds the folders listed by `imagestacktools.listPackagePathFolders`, with the `modern` folder. The package therefore needs R2021b or later.
 
 ```matlab
 % Add the toolbox to your MATLAB path
@@ -179,11 +178,14 @@ Todo
 
 ```matlab
 % Package the toolbox
-imagestacktools.packageToolbox()
+addpath(genpath("tools"))
+packageToolbox()
 
 % Install locally for testing
 imagestacktools.installMatBox()
 ```
+
+An installed toolbox (`.mltbx`) does not run `startup.m`. Its path is fixed when it is packaged: `tools/tasks/packageToolbox.m` adds the folders listed by `imagestacktools.listPackagePathFolders`, with the `modern` folder. The package therefore needs R2021b or later.
 
 ## 📝 Coding Standards
 
