@@ -26,12 +26,12 @@ classdef TiffMultiPart < imagestack.data.VirtualArray
     methods (Access = protected)
         function assignFilePath(obj, filePath)
             if iscell(filePath)
-                obj.FilePathList = filePath(:)';
-                obj.FilePath = char(obj.FilePathList{1});
+                obj.FilePathList = cellfun(@imagestack.utility.absolutePath, ...
+                    filePath(:)', 'UniformOutput', false);
             else
-                obj.FilePathList = {char(filePath)};
-                obj.FilePath = char(filePath);
+                obj.FilePathList = {imagestack.utility.absolutePath(filePath)};
             end
+            obj.FilePath = obj.FilePathList{1};
         end
 
         function getFileInfo(obj)
