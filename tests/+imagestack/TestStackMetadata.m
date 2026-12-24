@@ -43,8 +43,33 @@ classdef TestStackMetadata < matlab.unittest.TestCase
             filePath = fullfile(testCase.TempFolder, 'stack.raw');
             metadata = imagestack.metadata.StackMetadata(string(filePath));
 
-            testCase.verifyEqual(metadata.Filename, ...
-                fullfile(testCase.TempFolder, 'stack.yaml'))
+            testCase.verifyEqual(metadata.Filename, [filePath, '.yaml'])
+        end
+
+        function testFileWithoutDataExtensionIsReadButNotWritten(testCase)
+            filePath = fullfile(testCase.TempFolder, 'stack.raw');
+            sharedPath = fullfile(testCase.TempFolder, 'stack.yaml');
+            saveMetadataAs(filePath, 2, sharedPath)
+            sharedContent = fileread(sharedPath);
+
+            metadata = imagestack.metadata.StackMetadata(filePath);
+            testCase.verifyEqual(metadata.findSavedFile(), sharedPath)
+            testCase.verifyEqual(metadata.PhysicalSizeX, 2)
+
+            metadata.PhysicalSizeX = 3;
+            metadata.writeToFile()
+            reopened = imagestack.metadata.StackMetadata(filePath);
+            testCase.verifyEqual(reopened.findSavedFile(), [filePath, '.yaml'])
+            testCase.verifyEqual(reopened.PhysicalSizeX, 3)
+            testCase.verifyEqual(fileread(sharedPath), sharedContent)
+        end
+
+        function testMissingMetadataFileKeepsDefaults(testCase)
+            metadata = imagestack.metadata.StackMetadata( ...
+                fullfile(testCase.TempFolder, 'stack.raw'));
+
+            testCase.verifyEmpty(metadata.findSavedFile())
+            testCase.verifyEqual(metadata.PhysicalSizeX, 1)
         end
 
         function testWriteAndReadMetadata(testCase)
@@ -76,4 +101,12 @@ classdef TestStackMetadata < matlab.unittest.TestCase
             testCase.verifyEqual(string(reopened.StartTime), string(metadata.StartTime))
         end
     end
+end
+
+function saveMetadataAs(dataFilePath, physicalSizeX, metadataFilePath)
+% saveMetadataAs - Write metadata of a data file to another metadata file
+    metadata = imagestack.metadata.StackMetadata(dataFilePath);
+    metadata.PhysicalSizeX = physicalSizeX;
+    metadata.writeToFile()
+    movefile(metadata.Filename, metadataFilePath)
 end

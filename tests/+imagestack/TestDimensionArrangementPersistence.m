@@ -185,6 +185,22 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
             testCase.verifyEqual(reopened.DataDimensionArrangement, 'YXTZ')
         end
 
+        function testShortArrangementNamesFileWithoutDataExtension(testCase)
+            array = testCase.createArray();
+            delete(array)
+            testCase.replaceSavedArrangement('YXT')
+            [folder, name] = fileparts(testCase.FilePath);
+            sharedPath = fullfile(folder, [name, '.yaml']);
+            movefile(testCase.getMetadataFilePath(), sharedPath)
+
+            try
+                imagestack.virtual.Binary(testCase.FilePath);
+                testCase.verifyFail("A saved arrangement that is too short must raise an error.")
+            catch exception
+                testCase.verifySubstring(exception.message, sharedPath)
+            end
+        end
+
         function testRejectedCreationLeavesNoFiles(testCase)
             testCase.verifyError( ...
                 @() imagestack.virtual.Binary(testCase.FilePath, [2, 3, 4, 5], ...
@@ -224,8 +240,7 @@ classdef TestDimensionArrangementPersistence < matlab.unittest.TestCase
         end
 
         function filePath = getMetadataFilePath(testCase)
-            [folder, name] = fileparts(testCase.FilePath);
-            filePath = fullfile(folder, [name, '.yaml']);
+            filePath = [testCase.FilePath, '.yaml'];
         end
 
         function hasConstructionFailed = constructWithInvalidOption(testCase)
