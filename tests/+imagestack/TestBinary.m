@@ -33,6 +33,25 @@ classdef TestBinary < matlab.unittest.TestCase
             testCase.verifyEqual(reopened(:, :, :), data)
         end
 
+        function testNewFileIgnoresMetadataOfDeletedFile(testCase)
+            filePath = fullfile(testCase.TempFolder, 'stack.raw');
+            array = imagestack.virtual.Binary(filePath, [5, 4, 6], 'uint16');
+            array.MetaData.PhysicalSizeX = 0.5;
+            array.MetaData.TimeIncrement = 0.1;
+            array.MetaData.FrameTimes = 0.1:0.1:0.6;
+            delete(array)
+            delete(filePath)
+
+            array = imagestack.virtual.Binary(filePath, [3, 3, 2], 'uint16');
+            cleanup = onCleanup(@() delete(array));
+
+            defaults = imagestack.metadata.StackMetadata();
+            testCase.verifyEqual(array.MetaData.PhysicalSizeX, defaults.PhysicalSizeX)
+            testCase.verifyEqual(array.MetaData.TimeIncrement, defaults.TimeIncrement)
+            testCase.verifyEmpty(array.MetaData.FrameTimes)
+            testCase.verifyEqual(size(array), [3, 3, 2])
+        end
+
         function testImageStackCanOpenBinaryFile(testCase)
             filePath = fullfile(testCase.TempFolder, 'stack.raw');
             data = reshape(uint16(1:60), [5, 4, 3]);
