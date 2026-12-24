@@ -142,9 +142,8 @@ classdef MatlabArray < imagestack.data.abstract.ImageStackData
         end
 
         function setData(obj, subs, data)
-            % Indexed assignment keeps the class and size of the array,
-            % which DataType, DataSize and MetaData describe. This includes
-            % an assignment where every subscript is a colon.
+            % Indexed assignment converts data to the class of DataArray,
+            % also when every subscript is a colon.
             obj.DataArray(subs{:}) = data;
         end
 
