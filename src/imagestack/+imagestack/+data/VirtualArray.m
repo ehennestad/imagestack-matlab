@@ -377,8 +377,9 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         function updateDynamicFrameCache(obj)
         %updateDynamicFrameCache Create a new, empty frame cache or remove it.
         %
-        %   UseDynamicCache decides which, and DynamicCacheSize is the
-        %   length of the new cache.
+        %   UseDynamicCache decides which. The length of a new cache is
+        %   DynamicCacheSize, or the length of the cached dimension of the
+        %   data if that is smaller.
             if obj.UseDynamicCache
                 obj.initializeDynamicFrameCache()
             else
