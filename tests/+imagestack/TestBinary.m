@@ -234,9 +234,10 @@ classdef TestBinary < matlab.unittest.TestCase
 end
 
 function createBinaryFile(filePath, data)
-array = imagestack.virtual.Binary(filePath, size(data), class(data));
-array(:, :, :) = data;
-delete(array)
+% createBinaryFile - Write data to a new file with imagestack.virtual.Binary
+    array = imagestack.virtual.Binary(filePath, size(data), class(data));
+    array(:, :, :) = data;
+    delete(array)
 end
 
 function elements = readElements(filePath)
