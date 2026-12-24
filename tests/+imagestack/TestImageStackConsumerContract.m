@@ -366,6 +366,22 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 1) + 1000)
         end
 
+        function testMultiResolutionTellsColonFromPlane58(testCase)
+            % 58 is the character code of ':', so isequal(':', 58) is true.
+            data = reshape(uint16(1:(4*4*60*2)), [4, 4, 60, 2]);
+            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXZT');
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+
+            stack.CurrentPlane = 58;
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 58, 1))
+
+            stack.CurrentPlane = ':';
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, :, 1))
+
+            stack.CurrentPlane = 58;
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 58, 1))
+        end
+
         function testProcessorSimulationWorkflow(testCase)
             sourceData = reshape(uint16(1:(5*4*6)), [5, 4, 6]);
             sourceStack = imagestack.ImageStack(sourceData, 'DataDimensionArrangement', 'YXT');
