@@ -143,5 +143,5 @@ classdef TestVirtualArrayPartialWrites < matlab.unittest.TestCase
 end
 
 function writeTimepoint(array, images, timepoint)
-array(:, :, :, timepoint) = images;
+array(:, :, :, timepoint) = images; %#ok<NASGU>
 end

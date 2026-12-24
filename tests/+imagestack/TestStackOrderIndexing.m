@@ -102,7 +102,7 @@ classdef TestStackOrderIndexing < matlab.unittest.TestCase
 end
 
 function assignValue(array, subs, value)
-array(subs{:}) = value;
+array(subs{:}) = value; %#ok<NASGU>
 end
 
 function [array, stackOrderData] = createPermutedArray()
