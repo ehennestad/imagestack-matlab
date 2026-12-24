@@ -25,8 +25,12 @@ classdef TestPackagePath < matlab.unittest.TestCase
                 imagestacktools.projectdir(), "tools", "MLToolboxInfo.json");
             toolboxInfo = jsondecode(fileread(toolboxInfoFile));
 
-            testCase.verifyEqual( ...
-                toolboxInfo.ToolboxOptions.MinimumMatlabRelease, 'R2021b')
+            minimumRelease = string(toolboxInfo.ToolboxOptions.MinimumMatlabRelease);
+
+            % Release names of the form "R2021b" sort by date as text
+            testCase.verifyGreaterThanOrEqual(minimumRelease, "R2021b", ...
+                "MinimumMatlabRelease is " + minimumRelease + ...
+                ". The modern variant needs R2021b or later.")
         end
     end
 end
