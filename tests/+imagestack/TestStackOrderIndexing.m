@@ -79,8 +79,9 @@ classdef TestStackOrderIndexing < matlab.unittest.TestCase
             outsideSubs = {{':', ':', 7}, {':', 4, 1}, {3, 1, 1}, {':', ':', longMask}};
 
             for i = 1:numel(outsideSubs)
+                subsText = strjoin(cellfun(@mat2str, outsideSubs{i}, UniformOutput=false), ", ");
                 testCase.verifyError(@() assignValue(array, outsideSubs{i}, 0), ...
-                    'IMAGESTACK:AssignmentOutOfRange')
+                    'IMAGESTACK:AssignmentOutOfRange', "Subscripts: " + subsText)
             end
             testCase.verifyEqual(size(array.DataArray), [6, 2, 3])
             testCase.verifyEqual(array(:, :, :), stackOrderData)
@@ -97,6 +98,17 @@ classdef TestStackOrderIndexing < matlab.unittest.TestCase
 
             expected(:, :, [5, 6]) = 0;
             testCase.verifyEqual(array(:, :, :), expected)
+        end
+
+        function testWriteFrameSetOutsideSizeIsRejected(testCase)
+            numTimepoints = 6;
+            data = zeros(2, 3, numTimepoints, "uint16");
+            stack = imagestack.ImageStack(data, DataDimensionArrangement='YXT');
+            newImage = ones(2, 3, "uint16");
+
+            testCase.verifyError(@() stack.writeFrameSet(newImage, numTimepoints + 1), ...
+                "IMAGESTACK:AssignmentOutOfRange")
+            testCase.verifyEqual(size(stack.Data.DataArray), [2, 3, numTimepoints])
         end
     end
 end
