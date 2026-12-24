@@ -207,11 +207,12 @@ classdef ImageStack < handle
         %   frameInd.
         %   Both modes return data in stack dimension order.
         %
-        %   frameInd can also be 'all', or 'cache' to read the frames stored
-        %   with addToStaticCache. mode, CurrentChannel and CurrentPlane
-        %   apply to the cached frames as they do to the stack. 'cache'
-        %   reads all frames when nothing is cached, and for in-memory
-        %   data, where every frame is already in memory.
+        %   frameInd can also be 'all' or ':', or 'cache' to read the frames
+        %   stored with addToStaticCache. mode, CurrentChannel and
+        %   CurrentPlane apply to the cached frames as they do to the stack.
+        %   'cache' reads all frames when nothing is cached, and for
+        %   in-memory data, where every frame is already in memory. Other
+        %   text raises IMAGESTACK:InvalidFrameIndex.
             if nargin < 2 || isempty(frameInd)
                 frameInd = ':';
             end
@@ -232,15 +233,14 @@ classdef ImageStack < handle
 
         function writeFrameSet(obj, imageArray, frameInd)
         %writeFrameSet Write stack data through the current front-end view.
+        %
+        %   frameInd selects indices of the same axis as in getFrameSet. It
+        %   can also be 'all' or ':', which is the default.
             if nargin < 3 || isempty(frameInd)
                 frameInd = ':';
             end
 
-            if ischar(frameInd) || isstring(frameInd)
-                if strcmp(frameInd, 'all')
-                    frameInd = ':';
-                end
-            end
+            frameInd = resolveFrameIndText(frameInd, "all");
 
             subs = obj.buildAccessSubs(frameInd, 'standard');
 
@@ -779,18 +779,14 @@ classdef ImageStack < handle
         function [frameInd, useStaticCache] = resolveFrameIndKeyword(obj, frameInd)
         %resolveFrameIndKeyword Replace the keywords 'all' and 'cache' by ':'.
         %
+        %   Text that is neither a keyword nor a colon raises an error.
+        %
         %   useStaticCache is true when frameInd is 'cache' and a virtual
         %   stack has a static cache. In-memory data is read in full, since
         %   the cache would only hide frames that are already in memory.
-            useStaticCache = false;
-            if ischar(frameInd) || isstring(frameInd)
-                if strcmp(frameInd, 'all')
-                    frameInd = ':';
-                elseif strcmp(frameInd, 'cache')
-                    useStaticCache = obj.IsVirtual && obj.HasStaticCache;
-                    frameInd = ':';
-                end
-            end
+            isCacheRequested = strcmp(frameInd, 'cache');
+            frameInd = resolveFrameIndText(frameInd, ["all", "cache"]);
+            useStaticCache = isCacheRequested && obj.IsVirtual && obj.HasStaticCache;
         end
 
         function assertCacheCoversFrames(obj, imData)
@@ -974,4 +970,24 @@ function mustBeIndicesOrColon(selection)
             'The selection must be numeric indices or '':''. Got the text "%s".', ...
             strjoin(string(selection), ", "))
     end
+end
+
+function frameInd = resolveFrameIndText(frameInd, keywords)
+%resolveFrameIndText Replace a colon or one of the keywords by ':'.
+%
+%   Numeric and logical indices are returned unchanged. Other text is
+%   rejected, because indexing uses character codes: '3' would select
+%   index 51.
+    if ~(ischar(frameInd) || isstring(frameInd))
+        return
+    end
+
+    indexText = string(frameInd);
+    acceptedText = [":", keywords];
+    if ~(isscalar(indexText) && ismember(indexText, acceptedText))
+        error('IMAGESTACK:InvalidFrameIndex', ...
+            'The frame index must be numeric or logical, or one of: %s. Got the text "%s".', ...
+            strjoin("'" + acceptedText + "'", ", "), strjoin(indexText, ", "))
+    end
+    frameInd = ':';
 end
