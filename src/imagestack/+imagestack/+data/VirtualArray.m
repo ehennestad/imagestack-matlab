@@ -93,9 +93,15 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         end
 
         function set.DynamicCacheSize(obj, newValue)
-            % A new cache starts empty, so the images are read again.
-            obj.DynamicCacheSize = newValue;
-            obj.updateDynamicFrameCache()
+            oldValue = obj.DynamicCacheSize;
+
+            if newValue ~= oldValue
+                obj.DynamicCacheSize = newValue;
+
+                % The cache of the new size starts empty, so the images
+                % are read from the file again.
+                obj.updateDynamicFrameCache()
+            end
         end
 
         function tf = get.HasCachedData(obj)

@@ -211,6 +211,20 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
             testCase.verifyFalse(array.HasCachedData)
         end
 
+        function testAssigningCurrentDynamicCacheSizeKeepsCache(testCase)
+            array = testCase.createCachedArrayOfClass( ...
+                @imagestack.BinaryReadSpy, 'DynamicCacheSize', 6);
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, 1:6);
+            array.clearRecord()
+
+            array.DynamicCacheSize = array.DynamicCacheSize;
+
+            array(:, :, 1:6);
+            testCase.verifyEmpty(array.FrameIndicesRead, ...
+                "The six cached images must not be read from the file again.")
+        end
+
         function testCacheLengthFollowsLeadingDimension(testCase)
             numFrames = 6;
             cache = imagestack.utility.FrameCache([4, 5, numFrames, 2], 'uint16', 1000, ...
