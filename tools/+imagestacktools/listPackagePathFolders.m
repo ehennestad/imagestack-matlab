@@ -8,8 +8,8 @@ function pathFolders = listPackagePathFolders()
 %   class, private and resources folders.
 %
 %   An installed toolbox has the same path on every MATLAB release, so it
-%   can hold one variant only. The modern variant needs R2021b, which is the
-%   MinimumMatlabRelease in tools/MLToolboxInfo.json.
+%   can hold one variant only. The modern variant needs R2021b, so
+%   MinimumMatlabRelease in tools/MLToolboxInfo.json must be R2021b or later.
 %
 %   See also imagestack.internal.addIndexingVariantToPath
 

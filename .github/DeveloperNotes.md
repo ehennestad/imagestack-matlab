@@ -186,7 +186,7 @@ imagestacktools.installMatBox()
 packageToolbox()
 ```
 
-An installed toolbox (`.mltbx`) does not run `startup.m`. Its path is fixed when it is packaged: `tools/tasks/packageToolbox.m` adds the folders listed by `imagestacktools.listPackagePathFolders`, with the `modern` folder. The package therefore needs R2021b or later.
+An installed toolbox (`.mltbx`) does not run `startup.m`. Its path is fixed when it is packaged: `tools/tasks/packageToolbox.m` puts the folders listed by `imagestacktools.listPackagePathFolders` on the path of the package: those `genpath` returns for `src`, and the `modern` folder. The package therefore needs R2021b or later.
 
 ## 📝 Coding Standards
 
