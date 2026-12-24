@@ -337,6 +337,85 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             testCase.verifyEqual(multiresStack.getNumCachedLevels(), 2)
         end
 
+        function testMultiResolutionFollowsWritesToSourceStack(testCase)
+            stack = testCase.createXYTStack(4);
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+
+            % Two writes: only the second comes after reads that stored both scales.
+            for value = uint16([1000, 2000])
+                newImage = value * ones(stack.FrameSize, 'uint16');
+                stack.writeFrameSet(newImage, 1)
+
+                testCase.verifyEqual(multiresStack.getFrameSet(1), newImage)
+                testCase.verifyEqual(multiresStack.getFrameSet(1, 'Scale', 0.5), ...
+                    newImage(1:2:end, 1:2:end))
+            end
+        end
+
+        function testMultiResolutionFollowsSourceStackState(testCase)
+            data = reshape(uint16(1:(6*8*2*3*2)), [6, 8, 2, 3, 2]);
+            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXCZT');
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 1, 1, 1))
+
+            stack.CurrentChannel = 2;
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 1, 1))
+
+            stack.CurrentPlane = 3;
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 3, 1))
+
+            stack.Data = imagestack.data.MatlabArray(data + 1000, ...
+                'DataDimensionArrangement', 'YXCZT');
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 3, 1) + 1000)
+        end
+
+        function testMultiResolutionFollowsDimensionOrder(testCase)
+            stack = testCase.createXYTStack(4);
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+            imageInYX = multiresStack.getFrameSet(1);
+
+            stack.Data.StackDimensionArrangement = 'XYT';
+
+            testCase.verifyEqual(multiresStack.getFrameSet(1), imageInYX.')
+        end
+
+        function testMultiResolutionFollowsDataDimensionOrder(testCase)
+            data = reshape(uint16(1:60), [5, 4, 3]);
+            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXT');
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+            multiresStack.getFrameSet(1);
+
+            % Exchanging two letters keeps the dimension order of the stack.
+            stack.Data.DataDimensionArrangement = 'XYT';
+
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 1).')
+        end
+
+        function testMultiResolutionTellsColonFromPlane58(testCase)
+            % 58 is the character code of ':', so isequal(':', 58) is true.
+            data = reshape(uint16(1:(4*4*60*2)), [4, 4, 60, 2]);
+            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXZT');
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+
+            stack.CurrentPlane = 58;
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 58, 1))
+
+            stack.CurrentPlane = ':';
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, :, 1))
+
+            stack.CurrentPlane = 58;
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 58, 1))
+        end
+
+        function testMultiResolutionStoresFullResolutionLevelOnce(testCase)
+            stack = testCase.createXYTStack(4);
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+
+            multiresStack.getFrameSet(1, 'Scale', 1);
+
+            testCase.verifyEqual(multiresStack.getNumCachedLevels(), 1)
+        end
+
         function testProcessorSimulationWorkflow(testCase)
             sourceData = reshape(uint16(1:(5*4*6)), [5, 4, 6]);
             sourceStack = imagestack.ImageStack(sourceData, 'DataDimensionArrangement', 'YXT');

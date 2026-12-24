@@ -1,5 +1,12 @@
 classdef MultiResolutionStack < handle
 %MultiResolutionStack Simple multiresolution wrapper for ImageStack reads.
+%
+%   Each scale is read from the source stack once and kept in memory. The
+%   stored scales are dropped when the source stack is written, gets other
+%   data, or has another channel, plane, stack dimension order or data
+%   dimension order. A change of the data made on the backend handle itself
+%   (stack.Data), by a backend method or through another reference to it,
+%   is not seen.
 
     properties (SetAccess = private)
         SourceStack imagestack.ImageStack
@@ -7,12 +14,13 @@ classdef MultiResolutionStack < handle
 
     properties (Access = private)
         PyramidCache struct = struct()
+        CachedStackState struct = struct()  % State of SourceStack that PyramidCache was read in
     end
 
     methods
         function obj = MultiResolutionStack(sourceStack)
             obj.SourceStack = sourceStack;
-            obj.PyramidCache.scale_1 = sourceStack.getFrameSet('all', 'standard');
+            obj.getScaledStack(1);
         end
 
         function data = getFrameSet(obj, frameInd, varargin)
@@ -47,6 +55,8 @@ classdef MultiResolutionStack < handle
         end
 
         function stackData = getScaledStack(obj, scale)
+            obj.clearOutdatedPyramid()
+
             fieldName = obj.getScaleFieldName(scale);
             if isfield(obj.PyramidCache, fieldName)
                 stackData = obj.PyramidCache.(fieldName);
@@ -56,6 +66,23 @@ classdef MultiResolutionStack < handle
             baseData = obj.SourceStack.getFrameSet('all', 'standard');
             stackData = obj.downsampleSpatially(baseData, scale);
             obj.PyramidCache.(fieldName) = stackData;
+        end
+
+        function clearOutdatedPyramid(obj)
+        %clearOutdatedPyramid Drop cached levels read in another state of the source stack.
+            stack = obj.SourceStack;
+            % The selections are stored as text, because isequal(':', 58) is true.
+            stackState = struct( ...
+                'DataRevision', stack.DataRevision, ...
+                'CurrentChannel', mat2str(stack.CurrentChannel), ...
+                'CurrentPlane', mat2str(stack.CurrentPlane), ...
+                'DimensionOrder', stack.DimensionOrder, ...
+                'DataDimensionOrder', stack.DataDimensionOrder);
+
+            if ~isequal(stackState, obj.CachedStackState)
+                obj.PyramidCache = struct();
+                obj.CachedStackState = stackState;
+            end
         end
 
         function data = downsampleSpatially(~, data, scale)
