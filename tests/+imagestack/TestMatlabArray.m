@@ -57,5 +57,5 @@ classdef TestMatlabArray < matlab.unittest.TestCase
 end
 
 function writeAll(array, data)
-array(:, :, :) = data;
+array(:, :, :) = data; %#ok<NASGU>
 end
