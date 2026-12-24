@@ -2,7 +2,7 @@ classdef StackMetadata < handle
 %StackMetadata Metadata container for imagestack data.
 
     properties (SetAccess = protected)
-        Filename char = ''  % Path of the metadata file
+        Filename char = ''  % Path that the metadata is written to
     end
 
     properties
@@ -90,16 +90,40 @@ classdef StackMetadata < handle
         end
 
         function assignFilepath(obj, filepath)
-            [folderPath, filename, ~] = fileparts(char(filepath));
-            obj.Filename = fullfile(folderPath, [filename, '.yaml']);
+        %assignFilepath Set the metadata file that belongs to a data file.
+        %
+        %   The name keeps the extension of the data file, so that stack.raw
+        %   and stack.bin in one folder have separate metadata files.
+            obj.Filename = [char(filepath), '.yaml'];
         end
 
-        function readFromFile(obj)
-            if isempty(obj.Filename) || ~isfile(obj.Filename)
+        function filename = findSavedFile(obj)
+        %findSavedFile Path of the metadata file to read, or '' if there is none.
+        %
+        %   The metadata of a data file can also be saved without the
+        %   extension of the data file, as stack.yaml for stack.raw. That
+        %   file is used only when Filename does not exist, because several
+        %   data files can share it.
+            filename = obj.Filename;
+            if isempty(filename) || isfile(filename)
                 return
             end
 
-            S = jsondecode(fileread(obj.Filename));
+            [folderPath, dataFilename] = fileparts(filename);
+            [~, baseName] = fileparts(dataFilename);
+            filename = fullfile(folderPath, [baseName, '.yaml']);
+            if ~isfile(filename)
+                filename = '';
+            end
+        end
+
+        function readFromFile(obj)
+            savedFile = obj.findSavedFile();
+            if isempty(savedFile)
+                return
+            end
+
+            S = jsondecode(fileread(savedFile));
             obj.fromStruct(S)
         end
 
