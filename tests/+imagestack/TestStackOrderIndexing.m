@@ -67,6 +67,9 @@ classdef TestStackOrderIndexing < matlab.unittest.TestCase
                     testCase.verifySubstring(exception.message, '36')
                 end
             end
+
+            % ind2sub converts an integer-class 0 to the subscripts of element 1
+            testCase.verifyError(@() array(uint8(0)), 'IMAGESTACK:LinearIndexOutOfRange')
         end
 
         function testColonReturnsElementsInStackOrder(testCase)
