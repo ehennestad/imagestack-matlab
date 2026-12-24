@@ -186,7 +186,7 @@ classdef TestBinary < matlab.unittest.TestCase
         end
 
         function testClosingAfterFolderChangeKeepsOtherMetadata(testCase)
-            % Both folders hold a stack.raw with its own stack.yaml. The
+            % Both folders hold a stack.raw with its own metadata file. The
             % first file is opened by a relative path and closed from the
             % second folder.
             folders = fullfile(testCase.TempFolder, {'first', 'second'});
@@ -209,6 +209,30 @@ classdef TestBinary < matlab.unittest.TestCase
                 testCase.verifyEqual(size(array), [5, 4, numTimepoints(i)])
                 delete(array)
             end
+        end
+
+        function testDeletingTransientAfterFolderChangeKeepsOtherFiles(testCase)
+            % Both folders hold a stack.raw with its own metadata file. The
+            % first file is opened as transient by a relative path and
+            % deleted from the second folder.
+            folders = fullfile(testCase.TempFolder, {'first', 'second'});
+            dataFiles = fullfile(folders, 'stack.raw');
+            metadataFiles = cell(1, 2);
+            for i = 1:2
+                mkdir(folders{i})
+                array = imagestack.virtual.Binary(dataFiles{i}, [5, 4, 3], 'uint16');
+                metadataFiles{i} = array.MetaData.Filename;
+                delete(array)
+            end
+
+            originalFolder = cd(folders{1});
+            restoreFolder = onCleanup(@() cd(originalFolder));
+            array = imagestack.virtual.Binary('stack.raw', 'IsTransient', true);
+            cd(folders{2})
+            delete(array)
+
+            testCase.verifyTrue(isfile(dataFiles{2}))
+            testCase.verifyEqual(isfile(metadataFiles), [false, true])
         end
 
         function testClosingKeepsFileThatReplacedTheMappedFile(testCase)
