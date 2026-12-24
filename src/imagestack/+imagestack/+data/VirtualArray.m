@@ -83,8 +83,13 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         end
 
         function set.UseDynamicCache(obj, newValue)
-            obj.UseDynamicCache = newValue;
-            obj.updateDynamicFrameCache()
+            oldValue = obj.UseDynamicCache;
+
+            % An unchanged value keeps the cache and the images in it.
+            if newValue ~= oldValue
+                obj.UseDynamicCache = newValue;
+                obj.updateDynamicFrameCache()
+            end
         end
 
         function tf = get.HasCachedData(obj)
