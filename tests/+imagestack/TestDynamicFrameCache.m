@@ -126,6 +126,61 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
             testCase.verifyEqual(array(:, :, :, :), reference(:, :, :, :))
         end
 
+        function testAssigningUseDynamicCacheTurnsCacheOnAndOff(testCase)
+            [array, data] = testCase.createCachedArray();
+            cleanup = onCleanup(@() delete(array));
+
+            array.UseDynamicCache = false;
+            testCase.verifyFalse(array.HasCachedData)
+            testCase.verifyEqual(array(:, :, 2), data(:, :, 2))
+
+            array.UseDynamicCache = true;
+            testCase.verifyTrue(array.HasCachedData)
+            testCase.verifyEqual(array(:, :, 2), data(:, :, 2), "Read with an empty cache.")
+            testCase.verifyEqual(array(:, :, 2), data(:, :, 2), "Read from the cache.")
+        end
+
+        function testDisabledCacheIsNotReadAfterArrangementChange(testCase)
+            % Channels and timepoints swap places in the file, so data that
+            % was cached in the first arrangement is wrong in the second.
+            data = reshape(uint16(1:(4*5*2*3)), [4, 5, 2, 3]);
+            filePath = fullfile(testCase.Folder, 'disabledCache.raw');
+            array = imagestack.virtual.Binary(filePath, size(data), "uint16", ...
+                "DataDimensionArrangement", 'YXCT', "UseDynamicCache", true);
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, :, :) = data;
+            array(:, :, :, 1:2);
+
+            array.UseDynamicCache = false;
+            array.DataDimensionArrangement = 'YXTC';
+
+            reference = imagestack.data.MatlabArray(data, DataDimensionArrangement='YXTC');
+            testCase.verifyEqual(array(:, :, :, :), reference(:, :, :, :))
+        end
+
+        function testUseDynamicCacheMustBeScalar(testCase)
+            array = testCase.createCachedArray();
+            cleanup = onCleanup(@() delete(array));
+
+            % Without the scalar size, 'off' is converted to three true values.
+            testCase.verifyError(@() setfield(array, 'UseDynamicCache', 'off'), ...
+                'MATLAB:validation:IncompatibleSize')
+            testCase.verifyTrue(array.UseDynamicCache)
+        end
+
+        function testAssigningCurrentUseDynamicCacheKeepsCache(testCase)
+            array = testCase.createCachedArrayOfClass(@imagestack.BinaryReadSpy);
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, 1:3);
+            array.clearRecord()
+
+            array.UseDynamicCache = true;
+
+            array(:, :, 1:3);
+            testCase.verifyEmpty(array.FrameIndicesRead, ...
+                "The three cached images must not be read from the file again.")
+        end
+
         function testCacheLengthFollowsLeadingDimension(testCase)
             numFrames = 6;
             cache = imagestack.utility.FrameCache([4, 5, numFrames, 2], 'uint16', 1000, ...
@@ -162,9 +217,14 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
 
     methods (Access = private)
         function [array, data] = createCachedArray(testCase, varargin)
+            [array, data] = testCase.createCachedArrayOfClass( ...
+                @imagestack.virtual.Binary, varargin{:});
+        end
+
+        function [array, data] = createCachedArrayOfClass(testCase, constructor, varargin)
             data = reshape(uint16(1:(4*5*6)), [4, 5, 6]);
             filePath = fullfile(testCase.Folder, 'cached.raw');
-            array = imagestack.virtual.Binary(filePath, size(data), 'uint16', ...
+            array = constructor(filePath, size(data), 'uint16', ...
                 'DataDimensionArrangement', 'YXT', 'UseDynamicCache', true, varargin{:});
             array(:, :, :) = data;
         end
