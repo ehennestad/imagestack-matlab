@@ -1,6 +1,12 @@
 classdef TiffMultiPart < imagestack.data.VirtualArray
 %TiffMultiPart Generic TIFF stack adapter for single or multipart files.
 %
+%   filePath is a character vector or string scalar that names one file, or
+%   a cell array or string array that lists the files of a multipart series
+%   in the order to open them. When one file is named and all files with
+%   its extension in its folder have names that differ only in digits, all
+%   of those files are opened as one stack.
+%
 %   The pages of the file are read as timepoints (YXT, or YXCT for a color
 %   file). Pass a DataDimensionArrangement to read them as planes (YXZ or
 %   YXCZ) or, for a grayscale file, as channels (YXC).
@@ -127,6 +133,8 @@ classdef TiffMultiPart < imagestack.data.VirtualArray
 
     methods (Static)
         function filepath = lookForMultipartFiles(filepath)
+            % The bracket concatenation below needs character vectors.
+            filepath = convertStringsToChars(filepath);
             if iscell(filepath) || isempty(filepath)
                 return
             end
