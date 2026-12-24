@@ -120,6 +120,16 @@ classdef TestVirtualArrayPartialWrites < matlab.unittest.TestCase
             expected(:, :, 2, [1, 3]) = newChannel;
             testCase.verifyEqual(array(:, :, :, :), expected)
         end
+
+        function testWriteOutsideSizeIsRejected(testCase)
+            [array, expected] = testCase.createArray();
+            cleanup = onCleanup(@() delete(array));
+            newImages = zeros(4, 5, 2, 'uint16');
+
+            testCase.verifyError(@() writeTimepoint(array, newImages, 4), ...
+                'IMAGESTACK:AssignmentOutOfRange')
+            testCase.verifyEqual(array(:, :, :, :), expected)
+        end
     end
 
     methods (Access = private)
@@ -130,4 +140,8 @@ classdef TestVirtualArrayPartialWrites < matlab.unittest.TestCase
             array(:, :, :, :) = data;
         end
     end
+end
+
+function writeTimepoint(array, images, timepoint)
+array(:, :, :, timepoint) = images; %#ok<NASGU>
 end
