@@ -7,7 +7,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
 
     properties
         FilePath char = ''
-        UseDynamicCache logical = false
+        UseDynamicCache (1,1) logical = false
         DynamicCacheSize (1,1) double {mustBePositive, mustBeInteger} = 1000
         IsTransient logical = false
     end

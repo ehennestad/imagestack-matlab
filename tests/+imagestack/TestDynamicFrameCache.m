@@ -158,6 +158,16 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
             testCase.verifyEqual(array(:, :, :, :), reference(:, :, :, :))
         end
 
+        function testUseDynamicCacheMustBeScalar(testCase)
+            array = testCase.createCachedArray();
+            cleanup = onCleanup(@() delete(array));
+
+            % Without the scalar size, 'off' is converted to three true values.
+            testCase.verifyError(@() setfield(array, 'UseDynamicCache', 'off'), ...
+                'MATLAB:validation:IncompatibleSize')
+            testCase.verifyTrue(array.UseDynamicCache)
+        end
+
         function testAssigningCurrentUseDynamicCacheKeepsCache(testCase)
             array = testCase.createCachedArrayOfClass(@imagestack.BinaryReadSpy);
             cleanup = onCleanup(@() delete(array));
