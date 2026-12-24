@@ -85,7 +85,7 @@ classdef TestVirtualArrayContract < matlab.unittest.TestCase
             filePath = fullfile(testCase.TempFolder, 'stack.mock');
             array = imagestack.MockVirtualArray(filePath, [5, 4, 3], 'uint16');
 
-            metadataPath = fullfile(testCase.TempFolder, 'stack.yaml');
+            metadataPath = fullfile(testCase.TempFolder, 'stack.mock.yaml');
 
             testCase.verifyTrue(isfile(filePath))
             testCase.verifyTrue(isfile(metadataPath))

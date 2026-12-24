@@ -59,6 +59,24 @@ classdef TestBinary < matlab.unittest.TestCase
             testCase.verifyEqual(reopened(:, :, :), data)
         end
 
+        function testFilesWithSameNameKeepTheirOwnMetadata(testCase)
+            % Both files have the same number of bytes, so reading one with
+            % the size of the other does not raise an error.
+            rawPath = fullfile(testCase.TempFolder, 'stack.raw');
+            binPath = fullfile(testCase.TempFolder, 'stack.bin');
+            rawData = reshape(uint16(1:120), [5, 4, 6]);
+            binData = reshape(uint16(201:320), [4, 5, 6]);
+
+            createBinaryFile(rawPath, rawData)
+            createBinaryFile(binPath, binData)
+
+            rawArray = imagestack.virtual.Binary(rawPath);
+            binArray = imagestack.virtual.Binary(binPath);
+            cleanup = onCleanup(@() cellfun(@delete, {rawArray, binArray}));
+            testCase.verifyEqual(rawArray(:, :, :), rawData)
+            testCase.verifyEqual(binArray(:, :, :), binData)
+        end
+
         function testReadFileWithTrailingSizeOfOne(testCase)
             filePath = fullfile(testCase.TempFolder, 'stack.raw');
             data = reshape(uint16(1:(4*5*3)), [4, 5, 3]);
@@ -213,6 +231,12 @@ classdef TestBinary < matlab.unittest.TestCase
             testCase.verifyEqual(readElements(filePath), zeros(60, 1, 'uint16'))
         end
     end
+end
+
+function createBinaryFile(filePath, data)
+array = imagestack.virtual.Binary(filePath, size(data), class(data));
+array(:, :, :) = data;
+delete(array)
 end
 
 function elements = readElements(filePath)

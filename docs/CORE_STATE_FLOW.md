@@ -73,6 +73,12 @@ format-specific details:
 - how frames are read
 - how frames are written
 
+The metadata of a writable file is saved next to it, in a file with
+`.yaml` added to the full name of the data file: `stack.raw.yaml` for
+`stack.raw`. If that file does not exist, `stack.yaml` is read instead.
+Metadata is never written to `stack.yaml`, because `stack.raw` and
+`stack.bin` would share it.
+
 ## Dimension Model
 
 The code uses letter-based dimension arrangements:
