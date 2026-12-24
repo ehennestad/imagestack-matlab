@@ -120,9 +120,10 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             % writeFrames replaces whole frames. When the subscripts select
             % part of a frame, such as one channel, one plane or an image
             % region, the frames are read, the selected part is replaced,
-            % and the frames are written back. All selected frames are in
-            % memory at once, which is every frame when the frame
-            % subscript is a colon.
+            % and the frames are written back. A scalar assigned to whole
+            % frames is expanded to those frames. Either way, all selected
+            % frames are in memory at once, which is every frame when the
+            % frame subscript is a colon.
             if ~obj.isWholeFrameSelection(subs, dim)
                 frameData = obj.readFrames(frameInd);
 
@@ -130,6 +131,8 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
                 partSubs{dim} = ':';
                 frameData(partSubs{:}) = data;
                 data = frameData;
+            elseif isscalar(data)
+                data = obj.expandScalarToFrames(data, numel(frameInd));
             end
 
             obj.validateFrameSize(data)
@@ -184,6 +187,14 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
                     tf = false;
                 end
             end
+        end
+
+        function data = expandScalarToFrames(obj, value, numFrames)
+        %expandScalarToFrames Fill whole frames with one value, in the class of the file.
+            frameSetSize = arrayfun(@(letter) obj.getDimLength(letter), ...
+                obj.DataDimensionArrangement);
+            frameSetSize(obj.getFrameIndexingDimension()) = numFrames;
+            data = repmat(cast(value, obj.DataType), frameSetSize);
         end
 
         function validateFrameSize(obj, data)
