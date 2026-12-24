@@ -249,6 +249,10 @@ classdef ImageStack < handle
         end
 
         function data = getChunk(obj, chunkIndex, chunkLength, dim)
+        %getChunk Data of chunk number chunkIndex along a dimension.
+        %
+        %   dim is 'C', 'Z' or 'T'. It defaults to the axis that getFrameSet
+        %   indexes.
             if nargin < 3 || isempty(chunkLength)
                 chunkLength = obj.ChunkLength;
             end
@@ -554,6 +558,9 @@ classdef ImageStack < handle
 
         function chunkLength = chooseChunkLength(obj, dataType, pctMemoryLoad, dim)
         %chooseChunkLength Find a conservative chunk length for processing.
+        %
+        %   dim is 'C', 'Z' or 'T'. It defaults to the axis that getFrameSet
+        %   indexes.
             if nargin < 2 || isempty(dataType)
                 dataType = obj.DataType;
             end
@@ -589,6 +596,10 @@ classdef ImageStack < handle
         end
 
         function chunkSize = getChunkSize(obj, chunkSizeBytes, dim)
+        %getChunkSize Array size of a chunk of chunkSizeBytes along a dimension.
+        %
+        %   dim is 'C', 'Z' or 'T'. It defaults to the axis that getFrameSet
+        %   indexes.
             if nargin < 3 || isempty(dim)
                 dim = obj.getDefaultChunkDimension();
             end
@@ -623,8 +634,7 @@ classdef ImageStack < handle
         %
         %   dim is 'C', 'Z' or 'T'. It defaults to the axis that getFrameSet
         %   indexes, so indices can be passed to getFrameSet when dim is
-        %   not given. getChunk, getChunkSize and chooseChunkLength have the
-        %   same default.
+        %   not given.
             if nargin < 2 || isempty(numFramesPerChunk) || isequal(numFramesPerChunk, inf)
                 numFramesPerChunk = obj.ChunkLength;
             end
