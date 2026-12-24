@@ -6,7 +6,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
     end
 
     properties
-        FilePath char = ''  % Absolute path of the data file
+        FilePath char = ''  % Path of the data file, as imagestack.utility.absolutePath returns it
         UseDynamicCache logical = false
         DynamicCacheSize (1,1) double {mustBePositive, mustBeInteger} = 1000
         IsTransient logical = false
