@@ -127,6 +127,9 @@ classdef TiffMultiPart < imagestack.data.VirtualArray
 
     methods (Static)
         function filepath = lookForMultipartFiles(filepath)
+            % A string scalar becomes a character vector and a string array
+            % a cell array, which is a list of files.
+            filepath = convertStringsToChars(filepath);
             if iscell(filepath) || isempty(filepath)
                 return
             end
