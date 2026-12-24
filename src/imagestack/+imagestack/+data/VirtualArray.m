@@ -92,6 +92,12 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             end
         end
 
+        function set.DynamicCacheSize(obj, newValue)
+            % A new cache starts empty, so the images are read again.
+            obj.DynamicCacheSize = newValue;
+            obj.updateDynamicFrameCache()
+        end
+
         function tf = get.HasCachedData(obj)
             tf = ~isempty(obj.DynamicFrameCache);
         end
@@ -363,7 +369,10 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         end
 
         function updateDynamicFrameCache(obj)
-        %updateDynamicFrameCache Create or remove the frame cache to match UseDynamicCache.
+        %updateDynamicFrameCache Create a new, empty frame cache or remove it.
+        %
+        %   UseDynamicCache decides which, and DynamicCacheSize is the
+        %   length of the new cache.
             if obj.UseDynamicCache
                 obj.initializeDynamicFrameCache()
             else

@@ -181,6 +181,43 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
                 "The three cached images must not be read from the file again.")
         end
 
+        function testAssigningDynamicCacheSizeResizesCache(testCase)
+            [array, data] = testCase.createCachedArrayOfClass( ...
+                @imagestack.BinaryReadSpy, 'DynamicCacheSize', 2);
+            cleanup = onCleanup(@() delete(array));
+            array(:, :, 1:2);
+
+            array.DynamicCacheSize = 6;
+            array(:, :, 1:6);
+            array.clearRecord()
+            testCase.verifyEqual(array(:, :, 1:6), data)
+            testCase.verifyEmpty(array.FrameIndicesRead, ...
+                "The enlarged cache must hold all six images.")
+
+            array.DynamicCacheSize = 1;
+            array(:, :, 1:6);
+            array.clearRecord()
+            testCase.verifyEqual(array(:, :, 1:6), data)
+            testCase.verifyNumElements(array.FrameIndicesRead, 5, ...
+                "The reduced cache must hold one image.")
+        end
+
+        function testDynamicCacheSizeAssignedWhileCacheIsOff(testCase)
+            [array, data] = testCase.createCachedArrayOfClass( ...
+                @imagestack.BinaryReadSpy, 'DynamicCacheSize', 2);
+            cleanup = onCleanup(@() delete(array));
+            array.UseDynamicCache = false;
+
+            array.DynamicCacheSize = 6;
+            testCase.verifyFalse(array.HasCachedData)
+
+            array.UseDynamicCache = true;
+            array(:, :, 1:6);
+            array.clearRecord()
+            testCase.verifyEqual(array(:, :, 1:6), data)
+            testCase.verifyEmpty(array.FrameIndicesRead)
+        end
+
         function testCacheLengthFollowsLeadingDimension(testCase)
             numFrames = 6;
             cache = imagestack.utility.FrameCache([4, 5, numFrames, 2], 'uint16', 1000, ...
