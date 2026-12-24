@@ -211,6 +211,17 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
             testCase.verifyFalse(array.HasCachedData)
         end
 
+        function testFailedCacheResizeKeepsDynamicCacheSize(testCase)
+            filePath = fullfile(testCase.Folder, 'oversized.raw');
+            array = imagestack.OversizedVirtualArray(filePath, ...
+                'UseDynamicCache', true, 'DynamicCacheSize', 3);
+            cleanup = onCleanup(@() delete(array));
+
+            testCase.verifyError(@() setfield(array, 'DynamicCacheSize', 1e11), ...
+                'MATLAB:pmaxsize')
+            testCase.verifyEqual(array.DynamicCacheSize, 3)
+        end
+
         function testAssigningCurrentDynamicCacheSizeKeepsCache(testCase)
             array = testCase.createCachedArrayOfClass( ...
                 @imagestack.BinaryReadSpy, 'DynamicCacheSize', 6);

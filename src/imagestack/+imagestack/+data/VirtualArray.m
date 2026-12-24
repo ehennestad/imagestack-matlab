@@ -8,6 +8,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
     properties
         FilePath char = ''
         UseDynamicCache (1,1) logical = false
+        % Number of images the cache holds. Assigning another value empties the cache.
         DynamicCacheSize (1,1) double {mustBePositive, mustBeInteger} = 1000
         IsTransient logical = false
     end
@@ -99,8 +100,15 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
                 obj.DynamicCacheSize = newValue;
 
                 % The cache of the new size starts empty, so the images
-                % are read from the file again.
-                obj.updateDynamicFrameCache()
+                % are read from the file again. When the new cache cannot
+                % be created, the old cache stays, so the old size is
+                % restored.
+                try
+                    obj.updateDynamicFrameCache()
+                catch exception
+                    obj.DynamicCacheSize = oldValue;
+                    rethrow(exception)
+                end
             end
         end
 
