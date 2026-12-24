@@ -4,8 +4,8 @@ classdef MultiResolutionStack < handle
 %   Each scale is read from the source stack once and kept in memory. The
 %   stored scales are dropped when the source stack is written, gets other
 %   data, or has another channel, plane or dimension order selected. A
-%   change made on the backend handle (stack.Data) by another reference is
-%   not seen.
+%   change of the data made on the backend handle itself (stack.Data), by a
+%   backend method or through another reference to it, is not seen.
 
     properties (SetAccess = private)
         SourceStack imagestack.ImageStack

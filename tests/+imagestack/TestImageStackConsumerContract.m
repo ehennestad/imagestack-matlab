@@ -341,7 +341,7 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
             stack = testCase.createXYTStack(4);
             multiresStack = imagestack.views.MultiResolutionStack(stack);
 
-            % The first write is followed by reads that fill the cache.
+            % Two writes: only the second comes after reads that stored both scales.
             for value = uint16([1000, 2000])
                 newImage = value * ones(stack.FrameSize, 'uint16');
                 stack.writeFrameSet(newImage, 1)

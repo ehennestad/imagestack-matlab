@@ -944,6 +944,8 @@ classdef ImageStack < handle
         %clearDerivedCaches Drop everything computed or copied from Data.
         %
         %   Intensity limits assigned by the user are a setting and are kept.
+        %   DataRevision is increased, which tells an object that keeps a copy
+        %   of the data that the copy is out of date.
             obj.clearProjectionCache()
             obj.ComputedIntensityLimits = [];
             obj.StaticCacheData = [];
