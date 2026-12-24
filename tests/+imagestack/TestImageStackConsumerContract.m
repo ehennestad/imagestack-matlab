@@ -353,17 +353,30 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
         end
 
         function testMultiResolutionFollowsSourceStackState(testCase)
-            data = reshape(uint16(1:(6*8*2*3)), [6, 8, 2, 3]);
-            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXCT');
+            data = reshape(uint16(1:(6*8*2*3*2)), [6, 8, 2, 3, 2]);
+            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXCZT');
             multiresStack = imagestack.views.MultiResolutionStack(stack);
-            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 1, 1))
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 1, 1, 1))
 
             stack.CurrentChannel = 2;
-            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 1))
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 1, 1))
+
+            stack.CurrentPlane = 3;
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 3, 1))
 
             stack.Data = imagestack.data.MatlabArray(data + 1000, ...
-                DataDimensionArrangement='YXCT');
-            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 1) + 1000)
+                DataDimensionArrangement='YXCZT');
+            testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 2, 3, 1) + 1000)
+        end
+
+        function testMultiResolutionFollowsDimensionOrder(testCase)
+            stack = testCase.createXYTStack(4);
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+            imageInYX = multiresStack.getFrameSet(1);
+
+            stack.Data.StackDimensionArrangement = 'XYT';
+
+            testCase.verifyEqual(multiresStack.getFrameSet(1), imageInYX.')
         end
 
         function testMultiResolutionTellsColonFromPlane58(testCase)
@@ -380,6 +393,15 @@ classdef TestImageStackConsumerContract < matlab.unittest.TestCase
 
             stack.CurrentPlane = 58;
             testCase.verifyEqual(multiresStack.getFrameSet(1), data(:, :, 58, 1))
+        end
+
+        function testMultiResolutionStoresFullResolutionLevelOnce(testCase)
+            stack = testCase.createXYTStack(4);
+            multiresStack = imagestack.views.MultiResolutionStack(stack);
+
+            multiresStack.getFrameSet(1, 'Scale', 1);
+
+            testCase.verifyEqual(multiresStack.getNumCachedLevels(), 1)
         end
 
         function testProcessorSimulationWorkflow(testCase)
