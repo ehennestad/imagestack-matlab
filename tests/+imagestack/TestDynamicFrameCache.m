@@ -155,7 +155,6 @@ classdef TestDynamicFrameCache < matlab.unittest.TestCase
             array.DataDimensionArrangement = 'YXTC';
 
             reference = imagestack.data.MatlabArray(data, DataDimensionArrangement='YXTC');
-            reference.StackDimensionArrangement = array.StackDimensionArrangement;
             testCase.verifyEqual(array(:, :, :, :), reference(:, :, :, :))
         end
 
