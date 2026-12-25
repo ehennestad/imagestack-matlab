@@ -1,0 +1,3 @@
+[codespell]
+# whos is a MATLAB function
+ignore-words-list = whos
