@@ -47,6 +47,33 @@ classdef TestTiffMultiPart < matlab.unittest.TestCase
             testCase.verifyEqual(array(:, :, :), expected)
         end
 
+        function testOpenSingleTiffWithStringFilePath(testCase)
+            filePath = string(fullfile(testCase.TempFolder, 'stack.tif'));
+            data = reshape(uint16(1:60), [5, 4, 3]);
+            writeMultipageTiff(filePath, data)
+
+            array = imagestack.virtual.TiffMultiPart(filePath);
+            opened = imagestack.open(filePath);
+
+            testCase.verifyEqual(array.FilePath, char(filePath))
+            testCase.verifyEqual(array(:, :, :), data)
+            testCase.verifyClass(opened, 'imagestack.virtual.TiffMultiPart')
+            testCase.verifyEqual(opened(:, :, :), data)
+        end
+
+        function testOpenMultipartTiffStackWithStrings(testCase)
+            filePaths = fullfile(testCase.TempFolder, ["stack_001.tif", "stack_002.tif"]);
+            data = reshape(uint16(1:80), [5, 4, 4]);
+            writeMultipageTiff(filePaths(1), data(:, :, 1:2))
+            writeMultipageTiff(filePaths(2), data(:, :, 3:4))
+
+            foundFromFirstFile = imagestack.virtual.TiffMultiPart(filePaths(1));
+            listedInReverse = imagestack.virtual.TiffMultiPart(filePaths([2, 1]));
+
+            testCase.verifyEqual(foundFromFirstFile(:, :, :), data)
+            testCase.verifyEqual(listedInReverse(:, :, :), data(:, :, [3, 4, 1, 2]))
+        end
+
         function testCallerArrangementIsUsed(testCase)
             filePath = fullfile(testCase.TempFolder, 'stack.tif');
             data = reshape(uint16(1:80), [5, 4, 4]);
