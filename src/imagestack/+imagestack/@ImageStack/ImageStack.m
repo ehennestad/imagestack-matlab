@@ -837,7 +837,7 @@ classdef ImageStack < handle
             expectedSize = size(obj.Data);
             for i = 1:numel(subs)
                 if ~(ischar(subs{i}) || isstring(subs{i}))
-                    expectedSize(i) = numel(subs{i});
+                    expectedSize(i) = countSelectedIndices(subs{i});
                 end
             end
 
@@ -916,7 +916,7 @@ classdef ImageStack < handle
                 if ischar(subs{i}) || isstring(subs{i})
                     dataSize(i) = baseSize(i);
                 else
-                    dataSize(i) = numel(subs{i});
+                    dataSize(i) = countSelectedIndices(subs{i});
                 end
             end
 
@@ -960,6 +960,15 @@ classdef ImageStack < handle
                         'Unsupported downsample method "%s".', method)
             end
         end
+    end
+end
+
+function numIndices = countSelectedIndices(subscript)
+%countSelectedIndices Number of indices that a numeric subscript or logical mask selects.
+    if islogical(subscript)
+        numIndices = nnz(subscript);
+    else
+        numIndices = numel(subscript);
     end
 end
 

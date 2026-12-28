@@ -61,5 +61,29 @@ classdef TestImageStackApi < matlab.unittest.TestCase
             testCase.verifyEqual(chunkSize(1:3), [5, 4, 2])
             testCase.verifyEqual(chunkSize(4), 3)
         end
+
+        function testWriteFrameSetAcceptsLogicalMask(testCase)
+            data = reshape(uint16(1:120), [4, 5, 6]);
+            stack = imagestack.ImageStack(data, 'DataDimensionArrangement', 'YXT');
+            mask = logical([0, 1, 0, 1, 0, 0]);
+            newImages = 1000 * ones(4, 5, 2, 'uint16');
+
+            stack.writeFrameSet(newImages, mask)
+
+            data(:, :, mask) = newImages;
+            testCase.verifyEqual(stack.getFrameSet('all'), data)
+            testCase.verifyError(@() stack.writeFrameSet(data, mask), ...
+                'IMAGESTACK:InvalidWriteSize')
+        end
+
+        function testGetFrameSetSizeCountsSelectedIndicesOfMask(testCase)
+            stack = imagestack.ImageStack(zeros(4, 5, 6), 'DataDimensionArrangement', 'YXT');
+            masks = {logical([0, 1, 0, 1, 0, 0]), true(1, 6), false(1, 6)};
+
+            for i = 1:numel(masks)
+                testCase.verifyEqual(stack.getFrameSetSize(masks{i}), ...
+                    size(stack.getFrameSet(masks{i})))
+            end
+        end
     end
 end
