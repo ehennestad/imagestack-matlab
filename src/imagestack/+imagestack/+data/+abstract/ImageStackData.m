@@ -1,6 +1,9 @@
-classdef ImageStackDataModern < imagestack.data.abstract.ImageStackDataCore ...
+classdef ImageStackData < imagestack.data.abstract.ImageStackDataCore ...
         & matlab.mixin.indexing.RedefinesParen
-%ImageStackDataModern ImageStackData variant backed by RedefinesParen.
+%ImageStackData Base class of stack data backends, indexed with parentheses.
+%
+%   Parenthesis indexing reads and writes image data in stack dimension
+%   order. It needs matlab.mixin.indexing.RedefinesParen (R2021b).
 
     methods (Static)
         function obj = empty(varargin) %#ok<INUSD,STOUT>

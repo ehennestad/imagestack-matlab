@@ -8,7 +8,7 @@
         "AuthorCompany": "University of Oslo",
         "Summary": "A class based data model representing image stacks in 5 dimensions",
         "Description": "A detailed description of your MATLAB toolbox. This can span multiple lines to provide users with enough information on what your toolbox offers and how it can be used.",
-        "MinimumMatlabRelease": "R2019b",
+        "MinimumMatlabRelease": "R2021b",
         "MaximumMatlabRelease": ""
     }
 }
