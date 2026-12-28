@@ -39,6 +39,14 @@ classdef TestStackMetadata < matlab.unittest.TestCase
             testCase.verifyEqual(metadata.ImageSize, [20, 15])
         end
 
+        function testStringFilePathGivesSameFilename(testCase)
+            filePath = fullfile(testCase.TempFolder, 'stack.raw');
+            metadata = imagestack.metadata.StackMetadata(string(filePath));
+
+            testCase.verifyEqual(metadata.Filename, ...
+                fullfile(testCase.TempFolder, 'stack.yaml'))
+        end
+
         function testWriteAndReadMetadata(testCase)
             filePath = fullfile(testCase.TempFolder, 'stack.raw');
             metadata = imagestack.metadata.StackMetadata(filePath);

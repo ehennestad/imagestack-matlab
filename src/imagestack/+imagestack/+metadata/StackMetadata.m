@@ -90,7 +90,7 @@ classdef StackMetadata < handle
         end
 
         function assignFilepath(obj, filepath)
-            [folderPath, filename, ~] = fileparts(filepath);
+            [folderPath, filename, ~] = fileparts(char(filepath));
             obj.Filename = fullfile(folderPath, [filename, '.yaml']);
         end
 
