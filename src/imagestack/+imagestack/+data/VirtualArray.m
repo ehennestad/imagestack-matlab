@@ -8,6 +8,7 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
     properties
         FilePath char = ''
         UseDynamicCache (1,1) logical = false
+        % Number of images the cache holds. Assigning another value empties the cache.
         DynamicCacheSize (1,1) double {mustBePositive, mustBeInteger} = 1000
         IsTransient logical = false
     end
@@ -89,6 +90,25 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
             if newValue ~= oldValue
                 obj.UseDynamicCache = newValue;
                 obj.updateDynamicFrameCache()
+            end
+        end
+
+        function set.DynamicCacheSize(obj, newValue)
+            oldValue = obj.DynamicCacheSize;
+
+            if newValue ~= oldValue
+                obj.DynamicCacheSize = newValue;
+
+                % The cache of the new size starts empty, so the images
+                % are read from the file again. When the new cache cannot
+                % be created, the old cache stays, so the old size is
+                % restored.
+                try
+                    obj.updateDynamicFrameCache()
+                catch exception
+                    obj.DynamicCacheSize = oldValue;
+                    rethrow(exception)
+                end
             end
         end
 
@@ -363,7 +383,11 @@ classdef (Abstract) VirtualArray < imagestack.data.abstract.ImageStackData
         end
 
         function updateDynamicFrameCache(obj)
-        %updateDynamicFrameCache Create or remove the frame cache to match UseDynamicCache.
+        %updateDynamicFrameCache Create a new, empty frame cache or remove it.
+        %
+        %   UseDynamicCache decides which. The length of a new cache is
+        %   DynamicCacheSize, or the length of the cached dimension of the
+        %   data if that is smaller.
             if obj.UseDynamicCache
                 obj.initializeDynamicFrameCache()
             else
