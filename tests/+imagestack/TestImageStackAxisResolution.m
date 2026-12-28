@@ -123,6 +123,37 @@ classdef TestImageStackAxisResolution < matlab.unittest.TestCase
             testCase.verifyEqual(chunkSize, [5, 4, 6])
         end
 
+        function testChunkMethodsDefaultToPlanesWithoutTime(testCase)
+            data = reshape(uint8(1:(5*4*6)), [5, 4, 6]);
+            stack = imagestack.ImageStack(data, "DataDimensionArrangement", "YXZ");
+            bytesPerPlane = 5 * 4; % uint8
+
+            [chunks, numChunks] = stack.getChunkedFrameIndices(4);
+            testCase.verifyEqual(chunks, {1:4, 5:6})
+            for i = 1:numChunks
+                testCase.verifyEqual(stack.getChunk(i, 4), stack.getFrameSet(chunks{i}))
+            end
+            testCase.verifyEqual(stack.getMovingWindowFrameIndices(5, 3), 4:6)
+            testCase.verifyEqual(stack.getChunkSize(2 * bytesPerPlane), [5, 4, 2])
+            testCase.verifyEqual(stack.chooseChunkLength(), 6)
+        end
+
+        function testChunkMethodsDefaultToChannelsWithoutTimeAndPlanes(testCase)
+            data = reshape(uint8(1:(5*4*3)), [5, 4, 3]);
+            stack = imagestack.ImageStack(data, "DataDimensionArrangement", "YXC");
+
+            testCase.verifyEqual(stack.getChunkedFrameIndices(2), {1:2, 3})
+            testCase.verifyEqual(stack.getChunk(2, 2), data(:, :, 3))
+        end
+
+        function testChunkMethodsTreatSingleImageAsOneChunk(testCase)
+            imageData = reshape(uint8(1:20), [5, 4]);
+            stack = imagestack.ImageStack(imageData, "DataDimensionArrangement", "YX");
+
+            testCase.verifyEqual(stack.getChunkedFrameIndices(2), {1})
+            testCase.verifyEqual(stack.getChunk(1), imageData)
+        end
+
         function testGetChunkSizeWithPermutedDataOrder(testCase)
             stack = createPermutedStack();
             bytesPerPixel = 2; % uint16
