@@ -2,14 +2,14 @@ name: Run tests
 
 on:
   push:
-    branches: main
+    branches: legacy-r2021a
     paths-ignore:
       - '*md'
       - '.github/**'
       - 'config.yaml'
 
   pull_request:
-    branches: main
+    branches: legacy-r2021a
     paths-ignore:
       - '*md'
       - '.github/**'
@@ -35,7 +35,7 @@ jobs:
       tools_directory: tools
 
       # Name of MATLAB Release to use for running test suites and code analysis
-      matlab_release: latest
+      matlab_release: R2021a
       
       # Whether to cache the MATLAB installation for faster subsequent setups
       matlab_use_cache: true
