@@ -54,6 +54,24 @@ classdef TestStackOrderIndexing < matlab.unittest.TestCase
             testCase.verifyEqual(array(double(':')), stackOrderData(double(':')))
         end
 
+        function testLinearIndexOutOfRangeNamesNumberOfElements(testCase)
+            array = createPermutedArray();
+
+            for linearIndex = [-1, 0, 37]
+                try
+                    array(linearIndex);
+                    testCase.verifyFail(sprintf("Linear index %d must raise an error.", linearIndex))
+                catch exception
+                    testCase.verifyEqual(exception.identifier, 'IMAGESTACK:LinearIndexOutOfRange')
+                    testCase.verifySubstring(exception.message, sprintf('Linear index %d ', linearIndex))
+                    testCase.verifySubstring(exception.message, '36')
+                end
+            end
+
+            % ind2sub converts an integer-class 0 to the subscripts of element 1
+            testCase.verifyError(@() array(uint8(0)), 'IMAGESTACK:LinearIndexOutOfRange')
+        end
+
         function testColonReturnsElementsInStackOrder(testCase)
             [array, stackOrderData] = createPermutedArray();
 

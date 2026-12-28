@@ -204,7 +204,15 @@ classdef ImageStackDataCore < handle
                         'index. Use one subscript per dimension (%d) to read ', ...
                         'several elements.'], ndims(obj))
                 end
-                [elementSubs{1:ndims(obj)}] = ind2sub(size(obj), linearIndex);
+                stackSize = size(obj);
+                numElements = prod(stackSize);
+                if linearIndex < 1 || linearIndex > numElements
+                    error('IMAGESTACK:LinearIndexOutOfRange', ...
+                        ['Linear index %d is out of range. It must be between 1 ', ...
+                        'and the number of elements (%d).'], ...
+                        linearIndex, numElements)
+                end
+                [elementSubs{1:ndims(obj)}] = ind2sub(stackSize, linearIndex);
                 dataSubs = obj.rearrangeSubs(elementSubs);
             else
                 error('IMAGESTACK:InvalidIndexing', ...
