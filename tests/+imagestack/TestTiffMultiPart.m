@@ -102,6 +102,23 @@ classdef TestTiffMultiPart < matlab.unittest.TestCase
             testCase.verifyEqual(array(:, :, [true, false, true]), data(:, :, [1, 3]))
         end
 
+        function testReadAfterFolderChange(testCase)
+            data = reshape(uint16(1:60), [5, 4, 3]);
+            writeMultipageTiff(fullfile(testCase.TempFolder, 'stack.tif'), data)
+            otherFolder = fullfile(testCase.TempFolder, 'other');
+            mkdir(otherFolder)
+
+            originalFolder = cd(testCase.TempFolder);
+            restoreFolder = onCleanup(@() cd(originalFolder));
+            relativePaths = {'stack.tif', {'stack.tif'}};
+            for i = 1:numel(relativePaths)
+                cd(testCase.TempFolder)
+                array = imagestack.virtual.TiffMultiPart(relativePaths{i});
+                cd(otherFolder)
+                testCase.verifyEqual(array(:, :, 2), data(:, :, 2))
+            end
+        end
+
         function testImageStackCanOpenTiff(testCase)
             filePath = fullfile(testCase.TempFolder, 'stack.tif');
             data = reshape(uint16(1:60), [5, 4, 3]);
