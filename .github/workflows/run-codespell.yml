@@ -5,11 +5,11 @@ name: Run Codespell
 
 on:
   push:
-    branches: main
+    branches: legacy-r2021a
     paths-ignore: config.yaml
     
   pull_request:
-    branches: main
+    branches: legacy-r2021a
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
