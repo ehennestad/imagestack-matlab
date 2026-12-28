@@ -4,7 +4,7 @@ function gettingStarted()
     %   GETTINGSTARTED() opens the getting started guide for the toolbox.
     %
     %   Example:
-    %       imagestack.gettingStarted()
+    %       gettingStarted()
     %
     %   See also imagestack.toolboxdir, imagestack.toolboxversion
 
@@ -22,11 +22,11 @@ function gettingStarted()
     fprintf('Available functions:\n');
     fprintf('  - imagestack.toolboxdir\n');
     fprintf('  - imagestack.toolboxversion\n');
-    fprintf('  - imagestack.gettingStarted\n\n');
+    fprintf('  - gettingStarted\n\n');
     
     % Display examples
     fprintf('Examples:\n');
-    examplesDir = fullfile(imagestack.toolboxdir(), 'code', 'examples');
+    examplesDir = fullfile(imagestack.toolboxdir(), 'examples');
     if exist(examplesDir, 'dir')
         exampleFiles = dir(fullfile(examplesDir, '*.m'));
         if ~isempty(exampleFiles)
@@ -40,15 +40,8 @@ function gettingStarted()
         fprintf('  Examples directory not found.\n');
     end
     
-    % Display documentation
+    % The docs folder and README.md are in the repository and are not part of
+    % the packaged toolbox
     fprintf('\nDocumentation:\n');
-    docsDir = fullfile(imagestack.toolboxdir(), 'docs');
-    if exist(docsDir, 'dir')
-        fprintf('  Documentation is available in the docs directory:\n');
-        fprintf('  %s\n', docsDir);
-    else
-        fprintf('  Documentation directory not found.\n');
-    end
-    
-    fprintf('\nFor more information, see the README.md file in the toolbox directory.\n');
+    fprintf('  https://github.com/ehennestad/imagestack-matlab\n');
 end

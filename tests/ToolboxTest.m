@@ -7,6 +7,15 @@ classdef ToolboxTest <  matlab.unittest.TestCase
             pathStr = imagestack.toolboxdir();
             testCase.verifyClass(pathStr, 'char')
             testCase.verifyTrue(isfolder(pathStr))
+            testCase.verifyTrue(isfile(fullfile(pathStr, 'Contents.m')))
+            testCase.verifyTrue(isfolder(fullfile(pathStr, '+imagestack')))
+        end
+
+        function testGettingStartedFindsExamplesFolder(testCase)
+            import matlab.unittest.constraints.ContainsSubstring
+
+            output = evalc('gettingStarted()');
+            testCase.verifyThat(output, ~ContainsSubstring("Examples directory not found"))
         end
 
         function testToolboxVersion(testCase)
