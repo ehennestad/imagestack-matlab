@@ -220,10 +220,39 @@ classdef ImageStackDataCore < handle
                 error('IMAGESTACK:InvalidIndexing', ...
                     'Indexing does not match stack size.')
             end
+            obj.assertSubsWithinSize(stackSubs)
 
             dataSubs = obj.rearrangeSubs(stackSubs);
             data = permute(data, obj.StackDimensionOrder);
             obj.setData(dataSubs, data)
+        end
+
+        function assertSubsWithinSize(obj, stackSubs)
+        %assertSubsWithinSize Require that an assignment addresses existing elements.
+        %
+        %   MATLAB enlarges an array that is assigned to outside its size.
+        %   DataSize would keep the old size, and the added elements could
+        %   not be read.
+            for i = 1:numel(stackSubs)
+                subscript = stackSubs{i};
+                if ischar(subscript) && strcmp(subscript, ':')
+                    continue
+                elseif islogical(subscript)
+                    lastIndex = find(subscript, 1, 'last');
+                else
+                    lastIndex = max(double(subscript(:)));
+                end
+
+                dimensionName = obj.StackDimensionArrangement(i);
+                dimLength = obj.getDimLength(dimensionName);
+                if lastIndex > dimLength
+                    error('IMAGESTACK:AssignmentOutOfRange', ...
+                        ['The index in position %d is %d and must not exceed %d, ', ...
+                        'the length of dimension %s. Assigning data does not ', ...
+                        'enlarge a stack. Use insertImage to add timepoints to ', ...
+                        'an in-memory stack.'], i, lastIndex, dimLength, dimensionName)
+                end
+            end
         end
 
         function varargout = forwardReference(~, value, indexOp)
